@@ -1,9 +1,9 @@
-name: Android Debug APK
+name: TELLA Android build and release
 run-name: TELLA Android build
-# Rebuild to confirm the persistent signing secret is available
 
 on:
   push:
+    branches: [main]
     paths:
       - "app/**"
       - "*.gradle.kts"
@@ -11,11 +11,15 @@ on:
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
       TELLA_SIGNING_BUNDLE: ${{ secrets.TELLA_SIGNING_BUNDLE }}
+      APP_VERSION_CODE: ${{ github.run_number }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,7 +41,6 @@ jobs:
           python3 - <<'PY'
           import base64, json, os
           from pathlib import Path
-
           raw_bundle = "".join(os.environ["TELLA_SIGNING_BUNDLE"].split())
           bundle = json.loads(raw_bundle)
           keystore = Path(os.environ["RUNNER_TEMP"]) / "tella-signing.p12"
@@ -53,11 +56,18 @@ jobs:
                   env_file.write(f"{key}={value}\\n")
           PY
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Build signed APK
+        run: |
+          gradle :app:assembleDebug
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk release/tella.apk
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Publish TELLA release
+        uses: softprops/action-gh-release@v2
         with:
-          name: tella-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          tag_name: v${{ github.run_number }}
+          name: TELLA 2.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          generate_release_notes: true
+          files: release/tella.apk

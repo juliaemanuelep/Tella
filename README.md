@@ -32,3 +32,8 @@ A verificação usa os IDs de catálogo salvos na biblioteca. Títulos cadastrad
 
 ## Privacidade
 O TELLA é uma biblioteca pessoal, sem perfis públicos, avaliações sociais, comentários ou recursos de comunidade.
+
+
+## Atualizações do aplicativo
+
+As versões publicadas na aba Releases incluem o APK assinado. Em Configurações > Atualizações, o TELLA consulta a versão mais recente, baixa o APK e abre o instalador oficial do Android. O Android solicita confirmação da instalação; os dados locais da biblioteca são preservados quando a atualização usa a mesma assinatura.

@@ -12,6 +12,7 @@ val hasStableSigning = !stableStorePath.isNullOrBlank() &&
     !stableStorePassword.isNullOrBlank() &&
     !stableKeyAlias.isNullOrBlank() &&
     !stableKeyPassword.isNullOrBlank()
+val appVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 2
 
 android {
     namespace = "com.juliaemanuelep.tella"
@@ -21,8 +22,8 @@ android {
         applicationId = "com.juliaemanuelep.tella"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "2.0.0"
+        versionCode = appVersionCode
+        versionName = "2.0.$appVersionCode"
     }
 
     signingConfigs {
@@ -44,7 +45,10 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
@@ -58,6 +62,7 @@ dependencies {
     implementation(composeBom)
     androidTestImplementation(composeBom)
     implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
