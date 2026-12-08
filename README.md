@@ -1,35 +1,27 @@
 # TELLA
 
-Aplicativo pessoal para organizar séries e filmes, com interface escura, azul e minimalista.
+Aplicativo pessoal de séries e filmes. Identidade visual escura, azul e minimalista.
 
-## Etapa 1 — Protótipo funcional
+## Etapa 1 — Protótipo HTML
 
-Este primeiro marco entrega a base visual e a navegação do produto em uma versão web responsiva, que pode ser aberta pelo celular.
+Os arquivos originais index.html, styles.css, app.js e assets/ permanecem no repositório como referência do protótipo visual e funcional.
 
-### Incluído
-- Navegação entre Início, Minhas séries, Meus filmes, Quero assistir e Histórico.
-- Cadastro manual de séries e filmes.
-- Status: acompanhando, quero assistir, assistido e pausado.
-- Registro local de temporada e episódio para séries.
-- Avanço de episódio e marcação de título como assistido.
-- Busca na biblioteca.
-- Persistência dos dados no armazenamento local do navegador.
+## Etapa 2 — Aplicativo Android nativo
 
-### Como testar
-Abra `index.html` em um navegador moderno. Não é necessário instalar dependências nem executar um servidor para testar localmente.
+O projeto Android utiliza Kotlin e Jetpack Compose.
 
-### Observações
-- Os dados ficam no armazenamento local do navegador/dispositivo e ainda não sincronizam entre aparelhos.
-- A busca de títulos é limitada à biblioteca cadastrada. A integração com catálogo externo será feita em uma etapa posterior.
-- Imagens oficiais, datas de estreia, episódios futuros e notificações ainda não estão conectados.
-- O ícone atual é provisório e poderá ser substituído pelo logo final.
+### Abrir e executar
+1. Abra o repositório no Android Studio.
+2. Aguarde a sincronização do Gradle.
+3. Execute a configuração app em um dispositivo ou emulador Android.
 
-## Próximas etapas
-1. Validar e refinar o protótipo visual e os fluxos principais.
-2. Preparar a arquitetura Android nativa com Kotlin e Jetpack Compose.
-3. Implementar persistência estruturada e sincronização.
-4. Integrar catálogo e dados de séries/filmes.
-5. Implementar acompanhamento de lançamentos e notificações.
+### Estrutura
+- app/src/main/java/com/juliaemanuelep/tella/MainActivity.kt — interface Compose e navegação inicial.
+- app/src/main/AndroidManifest.xml — configuração do aplicativo.
+- app/build.gradle.kts — dependências e configuração Android.
+
+### Estado desta etapa
+Esta primeira entrega estabelece a estrutura nativa, as quatro áreas principais (Séries, Filmes, Descobrir e Perfil), componentes visuais, navegação inferior e adaptação de largura para telas móveis. Os dados de demonstração ainda estão em memória; persistência, catálogo externo, sincronização e notificações serão desenvolvidos nas etapas seguintes.
 
 ## Privacidade
-O TELLA foi pensado como uma biblioteca pessoal, sem perfis públicos, avaliações sociais, comentários ou recursos de comunidade.
+O TELLA é uma biblioteca pessoal, sem perfis públicos, avaliações sociais, comentários ou recursos de comunidade.
