@@ -1,6 +1,9 @@
 package com.juliaemanuelep.tella
 
 import android.os.Bundle
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
