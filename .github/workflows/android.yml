@@ -1,5 +1,6 @@
 name: Android Debug APK
 run-name: TELLA Android build
+# Rebuild to confirm the persistent signing secret is available
 
 on:
   push:
