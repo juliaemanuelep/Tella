@@ -441,6 +441,20 @@ private fun TellaApp() {
                         }
                     }
                     if (item.type == "series") {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Avisos de novos episódios", color = Txt, fontSize = 12.sp)
+                                Text(if (item.releaseAlertsEnabled) "Ativados para esta série" else "Desativados para esta série", color = Muted, fontSize = 10.sp)
+                            }
+                            Switch(
+                                checked = item.releaseAlertsEnabled,
+                                onCheckedChange = { enabled ->
+                                    updateReminderTitle(context, titles, item, item.copy(releaseAlertsEnabled = enabled)) { selected = it }
+                                },
+                                colors = SwitchDefaults.colors(checkedThumbColor = Blue, checkedTrackColor = BlueDark)
+                            )
+                        }
                         Divider(color = Line, modifier = Modifier.padding(vertical = 4.dp))
                         Text("LEMBRETE PERSONALIZADO", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
