@@ -18,6 +18,7 @@ internal fun createBackupJson(titles: List<TellaTitle>): String {
             put("season", title.season); put("episode", title.episode); put("pending", title.pending)
             put("watched", title.watched); put("rating", title.rating); put("posterUrl", title.posterUrl)
             put("summary", title.summary); put("catalogId", title.catalogId); put("catalogSource", title.catalogSource)
+            put("releaseAlertsEnabled", title.releaseAlertsEnabled)
             put("reminderEnabled", title.reminderEnabled); put("reminderAtMillis", title.reminderAtMillis)
             put("reminderLeadMinutes", title.reminderLeadMinutes)
         })
@@ -48,6 +49,7 @@ internal fun parseBackupJson(json: String): List<TellaTitle> {
                 rating = item.optInt("rating").coerceIn(0, 5), posterUrl = item.optString("posterUrl"),
                 summary = item.optString("summary"), catalogId = item.optInt("catalogId"),
                 catalogSource = item.optString("catalogSource"),
+                releaseAlertsEnabled = item.optBoolean("releaseAlertsEnabled", true),
                 reminderEnabled = item.optBoolean("reminderEnabled", false),
                 reminderAtMillis = item.optLong("reminderAtMillis", 0L).coerceAtLeast(0L),
                 reminderLeadMinutes = item.optInt("reminderLeadMinutes", 0).coerceIn(0, 10080)
