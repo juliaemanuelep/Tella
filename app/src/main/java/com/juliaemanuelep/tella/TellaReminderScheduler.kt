@@ -54,14 +54,14 @@ internal object TellaReminderScheduler {
 
     private fun updateScheduledIds(context: Context, titleId: Int, add: Boolean) {
         val preferences = context.getSharedPreferences("tella_reminder_scheduler", Context.MODE_PRIVATE)
-        val ids = preferences.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
+        val ids = preferences.getStringSet("scheduled_ids", mutableSetOf<String>()).orEmpty().toMutableSet()
         if (add) ids.add(titleId.toString()) else ids.remove(titleId.toString())
         preferences.edit().putStringSet("scheduled_ids", ids).apply()
     }
 
     fun syncAll(context: Context, titles: List<TellaTitle>) {
         val preferences = context.getSharedPreferences("tella_reminder_scheduler", Context.MODE_PRIVATE)
-        val previousIds = preferences.getStringSet("scheduled_ids", emptySet()).orEmpty()
+        val previousIds = preferences.getStringSet("scheduled_ids", mutableSetOf<String>()).orEmpty()
         val now = System.currentTimeMillis()
         val active = titles.filter {
             it.reminderEnabled && it.reminderAtMillis > 0L &&
@@ -73,7 +73,7 @@ internal object TellaReminderScheduler {
             id.toIntOrNull()?.let { cancel(context, it) }
         }
         active.forEach { schedule(context, it) }
-        preferences.edit().putStringSet("scheduled_ids", activeIds).apply()
+        preferences.edit().putStringSet("scheduled_ids", activeIds.toMutableSet()).apply()
     }
 }
 
@@ -110,7 +110,7 @@ internal class TellaReminderWorker(
 
         NotificationManagerCompat.from(applicationContext).notify(10_000 + titleId, notification)
         val preferences = applicationContext.getSharedPreferences("tella_reminder_scheduler", Context.MODE_PRIVATE)
-        val scheduledIds = preferences.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
+        val scheduledIds = preferences.getStringSet("scheduled_ids", mutableSetOf<String>()).orEmpty().toMutableSet()
         scheduledIds.remove(titleId.toString())
         preferences.edit().putStringSet("scheduled_ids", scheduledIds).apply()
         return Result.success()
