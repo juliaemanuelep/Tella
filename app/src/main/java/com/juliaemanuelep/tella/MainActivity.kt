@@ -73,6 +73,16 @@ private fun TellaApp() {
     var showSettings by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<TellaTitle?>(null) }
     var statDetail by remember { mutableStateOf<String?>(null) }
+    var editTarget by remember { mutableStateOf<TellaTitle?>(null) }
+    var deleteTarget by remember { mutableStateOf<TellaTitle?>(null) }
+    var editName by remember { mutableStateOf("") }
+    var editYear by remember { mutableStateOf("") }
+    var editGenre by remember { mutableStateOf("") }
+    var editStatus by remember { mutableStateOf("planned") }
+    var editSeason by remember { mutableStateOf("1") }
+    var editEpisode by remember { mutableStateOf("1") }
+    var editPending by remember { mutableStateOf("0") }
+    var editRating by remember { mutableStateOf(0) }
     var newName by remember { mutableStateOf("") }
     var newType by remember { mutableStateOf("series") }
     var newGenre by remember { mutableStateOf("") }
@@ -164,11 +174,21 @@ private fun TellaApp() {
             title = { Text(item.name, color = Txt, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(item.year.toString() + " · " + item.genre, color = Muted)
+                    Text((if (item.year > 0) item.year.toString() else "Ano não informado") + " · " + item.genre, color = Muted)
                     Text(if (item.type == "series") "Temporada " + item.season + " · Episódio " + item.episode else "Filme", color = Txt)
                     Text("Status: " + statusText(item.status), color = Blue)
                     if (item.type == "series") Text(item.pending.toString() + " episódios pendentes", color = Muted)
                     if (item.rating > 0) Text("Avaliação: " + "★".repeat(item.rating), color = Color(0xFFF5C45B))
+                    TextButton(onClick = {
+                        val index = titles.indexOfFirst { it.id == item.id }
+                        if (index >= 0) {
+                            val current = titles[index]
+                            val statuses = if (item.type == "series") listOf("watching", "paused", "completed", "planned") else listOf("planned", "completed")
+                            val next = statuses[(statuses.indexOf(current.status).coerceAtLeast(0) + 1) % statuses.size]
+                            titles[index] = current.copy(status = next)
+                            selected = titles[index]
+                        }
+                    }) { Text("Alterar status", color = Blue) }
                 }
             },
             confirmButton = {
@@ -181,7 +201,88 @@ private fun TellaApp() {
                     selected = null
                 }) { Text(if (item.type == "series") "Avançar episódio" else "Marcar assistido", color = Blue) }
             },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text("Fechar", color = Muted) } }
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        editTarget = item
+                        editName = item.name
+                        editYear = if (item.year > 0) item.year.toString() else ""
+                        editGenre = item.genre
+                        editStatus = item.status
+                        editSeason = item.season.toString()
+                        editEpisode = item.episode.toString()
+                        editPending = item.pending.toString()
+                        editRating = item.rating
+                        selected = null
+                    }) { Text("Editar", color = Blue) }
+                    TextButton(onClick = { deleteTarget = item; selected = null }) { Text("Excluir", color = Color(0xFFFF7777)) }
+                    TextButton(onClick = { selected = null }) { Text("Fechar", color = Muted) }
+                }
+            }
+        )
+    }
+
+    editTarget?.let { item ->
+        AlertDialog(
+            onDismissRequest = { editTarget = null }, containerColor = Panel,
+            title = { Text("Editar título", color = Txt, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(editName, { editName = it }, label = { Text("Nome") }, singleLine = true)
+                    OutlinedTextField(editYear, { editYear = it.filter(Char::isDigit).take(4) }, label = { Text("Ano") }, singleLine = true)
+                    OutlinedTextField(editGenre, { editGenre = it }, label = { Text("Gênero") }, singleLine = true)
+                    Text("Status", color = Muted, fontSize = 12.sp)
+                    val options = if (item.type == "series") listOf("watching" to "Acompanhando", "paused" to "Pausada", "completed" to "Concluída", "planned" to "Quero assistir") else listOf("planned" to "Quero assistir", "completed" to "Assistido")
+                    options.forEach { (value, label) ->
+                        FilterChip(selected = editStatus == value, onClick = { editStatus = value }, label = { Text(label) })
+                    }
+                    if (item.type == "series") {
+                        OutlinedTextField(editSeason, { editSeason = it.filter(Char::isDigit).take(3) }, label = { Text("Temporada atual") }, singleLine = true)
+                        OutlinedTextField(editEpisode, { editEpisode = it.filter(Char::isDigit).take(4) }, label = { Text("Episódio atual") }, singleLine = true)
+                        OutlinedTextField(editPending, { editPending = it.filter(Char::isDigit).take(4) }, label = { Text("Episódios pendentes") }, singleLine = true)
+                    }
+                    Text("Avaliação", color = Muted, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        (0..5).forEach { value ->
+                            Text(if (value == 0) "—" else "★", color = if (value in 1..editRating) Color(0xFFF5C45B) else Muted,
+                                modifier = Modifier.clickable { editRating = value }.padding(5.dp), fontSize = 19.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val index = titles.indexOfFirst { it.id == item.id }
+                    if (index >= 0 && editName.isNotBlank()) {
+                        titles[index] = item.copy(
+                            name = editName.trim(), year = editYear.toIntOrNull() ?: 0,
+                            genre = editGenre.trim(), status = editStatus,
+                            season = editSeason.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                            episode = editEpisode.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                            pending = editPending.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                            rating = editRating
+                        )
+                    }
+                    editTarget = null
+                }) { Text("Salvar alterações", color = Blue) }
+            },
+            dismissButton = { TextButton(onClick = { editTarget = null }) { Text("Cancelar", color = Muted) } }
+        )
+    }
+
+    deleteTarget?.let { item ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null }, containerColor = Panel,
+            title = { Text("Excluir título?", color = Txt, fontWeight = FontWeight.Bold) },
+            text = { Text("“${item.name}” será removido da sua biblioteca. Essa ação não pode ser desfeita.", color = Muted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    titles.removeAll { it.id == item.id }
+                    deleteTarget = null
+                }) { Text("Excluir", color = Color(0xFFFF7777)) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancelar", color = Muted) } }
         )
     }
 
