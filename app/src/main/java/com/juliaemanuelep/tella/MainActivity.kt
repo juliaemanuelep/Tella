@@ -405,9 +405,13 @@ private fun TellaApp() {
                     Text(if (item.type == "series") "Temporada " + item.season + " · Episódio " + item.episode else "Filme", color = Txt)
                     Text("Status: " + statusText(item.status), color = Blue)
                     if (item.type == "series") Text(item.pending.toString() + " episódios pendentes", color = Muted)
-                    if (item.type == "series") releaseInfo[item.id]?.let { info ->
-                        releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 12.sp) }
-                        if (info.episodeName.isNotBlank()) Text("Próximo episódio: " + info.episodeName, color = Muted, fontSize = 11.sp)
+                    if (item.type == "series") {
+                        val info = releaseInfo[item.id]
+                        if (info == null) Text("Aguardando data de retorno do catálogo.", color = Muted, fontSize = 11.sp)
+                        else {
+                            releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 12.sp) }
+                            if (info.episodeName.isNotBlank()) Text("Próximo episódio: " + info.episodeName, color = Muted, fontSize = 11.sp)
+                        }
                     }
                     if (item.rating > 0) Text("Avaliação: " + "★".repeat(item.rating), color = Color(0xFFF5C45B))
                     if (item.summary.isNotBlank()) Text(item.summary, color = Muted, fontSize = 12.sp)
