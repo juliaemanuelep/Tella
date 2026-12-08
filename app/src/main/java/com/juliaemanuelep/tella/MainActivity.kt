@@ -523,14 +523,7 @@ private fun TellaApp() {
                         ) { Text("Escolher data e horário", color = Blue) }
                         Text("Avisar com antecedência", color = Txt, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                         listOf(0 to "No horário escolhido", 60 to "1 hora antes", 1440 to "1 dia antes").forEach { (minutes, label) ->
-                            Row(Modifier.fillMaxWidth().clickable {
-                                val fireAt = item.reminderAtMillis - minutes.toLong() * 60_000L
-                                if (item.reminderEnabled && fireAt <= System.currentTimeMillis()) {
-                                    Toast.makeText(context, "Escolha uma data mais distante para esse aviso.", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    updateReminderTitle(context, titles, item, item.copy(reminderLeadMinutes = minutes)) { selected = it }
-                                }
-                            }, verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(
                                     selected = item.reminderLeadMinutes == minutes,
                                     onClick = {
