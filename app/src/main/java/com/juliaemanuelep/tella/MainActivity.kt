@@ -966,48 +966,6 @@ private fun searchTmdbMovies(query: String, apiKey: String): List<CatalogShow> {
     }
 }
 
-private fun createBackupJson(titles: List<TellaTitle>): String {
-    val items = JSONArray()
-    titles.forEach { title ->
-        items.put(JSONObject().apply {
-            put("id", title.id); put("name", title.name); put("year", title.year)
-            put("genre", title.genre); put("type", title.type); put("status", title.status)
-            put("season", title.season); put("episode", title.episode); put("pending", title.pending)
-            put("watched", title.watched); put("rating", title.rating); put("posterUrl", title.posterUrl)
-            put("summary", title.summary); put("catalogId", title.catalogId); put("catalogSource", title.catalogSource)
-        })
-    }
-    return JSONObject().apply {
-        put("app", "TELLA"); put("backupVersion", 1)
-        put("createdAt", System.currentTimeMillis()); put("titles", items)
-    }.toString(2)
-}
-
-private fun parseBackupJson(json: String): List<TellaTitle> {
-    val root = JSONObject(json)
-    require(root.optString("app") == "TELLA")
-    require(root.optInt("backupVersion") == 1)
-    val array = root.optJSONArray("titles") ?: throw IllegalArgumentException("Biblioteca ausente.")
-    require(array.length() <= 10000)
-    return buildList {
-        for (i in 0 until array.length()) {
-            val item = array.getJSONObject(i)
-            val name = item.optString("name").trim()
-            val type = item.optString("type", "series")
-            require(name.isNotBlank() && (type == "series" || type == "movie"))
-            add(TellaTitle(
-                id = item.optInt("id", i + 1), name = name, year = item.optInt("year"),
-                genre = item.optString("genre"), type = type, status = item.optString("status", "planned"),
-                season = item.optInt("season", 1).coerceAtLeast(1), episode = item.optInt("episode", 1).coerceAtLeast(1),
-                pending = item.optInt("pending").coerceAtLeast(0), watched = item.optInt("watched").coerceAtLeast(0),
-                rating = item.optInt("rating").coerceIn(0, 5), posterUrl = item.optString("posterUrl"),
-                summary = item.optString("summary"), catalogId = item.optInt("catalogId"),
-                catalogSource = item.optString("catalogSource")
-            ))
-        }
-    }
-}
-
 private fun loadTitles(context: Context): List<TellaTitle> {
     val stored = context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
         .getString("titles", null)
