@@ -6,6 +6,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.activity.ComponentActivity
@@ -109,6 +112,32 @@ private fun TellaApp() {
     var newType by remember { mutableStateOf("series") }
     var newGenre by remember { mutableStateOf("") }
     var newYear by remember { mutableStateOf("") }
+    var pendingBackupImport by remember { mutableStateOf<List<TellaTitle>?>(null) }
+    var backupMessage by remember { mutableStateOf<String?>(null) }
+
+    val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            try {
+                val backup = createBackupJson(titles.toList())
+                context.contentResolver.openOutputStream(uri)?.use { it.write(backup.toByteArray(Charsets.UTF_8)) }
+                    ?: throw IllegalStateException("Não foi possível criar o arquivo.")
+                backupMessage = "Backup exportado com ${titles.size} títulos."
+            } catch (error: Exception) {
+                backupMessage = "Não foi possível exportar o backup."
+            }
+        }
+    }
+    val importBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val json = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: throw IllegalArgumentException("Não foi possível ler o arquivo.")
+                pendingBackupImport = parseBackupJson(json)
+            } catch (_: Exception) {
+                backupMessage = "Arquivo inválido. Nenhum dado foi alterado."
+            }
+        }
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Bg, surface = Panel, primary = Blue, onPrimary = Color(0xFF071426),
@@ -212,7 +241,16 @@ private fun TellaApp() {
                     }
                     SettingsRow("Aparência", "Tema escuro")
                     SettingsRow("Privacidade", "Biblioteca pessoal")
-                    SettingsRow("Backup / exportar", "Etapa futura")
+                    Text("BACKUP DA BIBLIOTECA", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    Text("Salve suas séries e filmes em um arquivo JSON ou restaure uma cópia anterior.", color = Muted, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { exportBackup.launch("tella-backup.json") }, modifier = Modifier.weight(1f)) {
+                            Text("Exportar", color = Blue)
+                        }
+                        OutlinedButton(onClick = { importBackup.launch(arrayOf("application/json", "text/*")) }, modifier = Modifier.weight(1f)) {
+                            Text("Importar", color = Blue)
+                        }
+                    }
                     Divider(color = Line)
                     Text("ATUALIZAÇÕES", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     TellaUpdateCheck()
@@ -229,6 +267,34 @@ private fun TellaApp() {
                 context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).edit().putString("tmdb_api_key", tmdbApiKey).apply()
                 showSettings = false
             }) { Text("Salvar", color = Blue) } }
+        )
+    }
+
+    pendingBackupImport?.let { imported ->
+        AlertDialog(
+            onDismissRequest = { pendingBackupImport = null },
+            containerColor = Panel,
+            title = { Text("Restaurar backup?", color = Txt, fontWeight = FontWeight.Bold) },
+            text = { Text("O arquivo contém ${imported.size} títulos. A restauração substituirá toda a biblioteca atual. Essa ação não pode ser desfeita.", color = Muted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    titles.clear()
+                    titles.addAll(imported)
+                    pendingBackupImport = null
+                    backupMessage = "Biblioteca restaurada com ${imported.size} títulos."
+                }) { Text("Restaurar", color = Blue) }
+            },
+            dismissButton = { TextButton(onClick = { pendingBackupImport = null }) { Text("Cancelar", color = Muted) } }
+        )
+    }
+
+    backupMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { backupMessage = null },
+            containerColor = Panel,
+            title = { Text("Backup", color = Txt, fontWeight = FontWeight.Bold) },
+            text = { Text(message, color = Muted) },
+            confirmButton = { TextButton(onClick = { backupMessage = null }) { Text("OK", color = Blue) } }
         )
     }
 
@@ -806,6 +872,48 @@ private fun searchTmdbMovies(query: String, apiKey: String): List<CatalogShow> {
         }
     } finally {
         connection.disconnect()
+    }
+}
+
+private fun createBackupJson(titles: List<TellaTitle>): String {
+    val items = JSONArray()
+    titles.forEach { title ->
+        items.put(JSONObject().apply {
+            put("id", title.id); put("name", title.name); put("year", title.year)
+            put("genre", title.genre); put("type", title.type); put("status", title.status)
+            put("season", title.season); put("episode", title.episode); put("pending", title.pending)
+            put("watched", title.watched); put("rating", title.rating); put("posterUrl", title.posterUrl)
+            put("summary", title.summary); put("catalogId", title.catalogId); put("catalogSource", title.catalogSource)
+        })
+    }
+    return JSONObject().apply {
+        put("app", "TELLA"); put("backupVersion", 1)
+        put("createdAt", System.currentTimeMillis()); put("titles", items)
+    }.toString(2)
+}
+
+private fun parseBackupJson(json: String): List<TellaTitle> {
+    val root = JSONObject(json)
+    require(root.optString("app") == "TELLA")
+    require(root.optInt("backupVersion") == 1)
+    val array = root.optJSONArray("titles") ?: throw IllegalArgumentException("Biblioteca ausente.")
+    require(array.length() <= 10000)
+    return buildList {
+        for (i in 0 until array.length()) {
+            val item = array.getJSONObject(i)
+            val name = item.optString("name").trim()
+            val type = item.optString("type", "series")
+            require(name.isNotBlank() && (type == "series" || type == "movie"))
+            add(TellaTitle(
+                id = item.optInt("id", i + 1), name = name, year = item.optInt("year"),
+                genre = item.optString("genre"), type = type, status = item.optString("status", "planned"),
+                season = item.optInt("season", 1).coerceAtLeast(1), episode = item.optInt("episode", 1).coerceAtLeast(1),
+                pending = item.optInt("pending").coerceAtLeast(0), watched = item.optInt("watched").coerceAtLeast(0),
+                rating = item.optInt("rating").coerceIn(0, 5), posterUrl = item.optString("posterUrl"),
+                summary = item.optString("summary"), catalogId = item.optInt("catalogId"),
+                catalogSource = item.optString("catalogSource")
+            ))
+        }
     }
 }
 
