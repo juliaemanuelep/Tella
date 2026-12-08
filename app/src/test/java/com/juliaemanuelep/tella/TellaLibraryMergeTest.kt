@@ -18,6 +18,20 @@ class TellaLibraryMergeTest {
     }
 
     @Test
+    fun neverDropsLocalLibraryWhenCloudLibraryIsEmpty() {
+        val local = listOf(
+            TellaTitle(1, "Dark", 2017, "Drama", "series", "watching", watched = 14),
+            TellaTitle(2, "Interestelar", 2014, "Ficção", "movie", "completed")
+        )
+
+        val merged = mergeTitleLibraries(local, emptyList())
+
+        assertEquals(local.size, merged.size)
+        assertTrue(merged.any { it.name == "Dark" && it.watched == 14 })
+        assertTrue(merged.any { it.name == "Interestelar" })
+    }
+
+    @Test
     fun combinesProgressForSameCatalogTitleAndKeepsLocalId() {
         val local = TellaTitle(
             7, "Série", 2020, "Drama", "series", "watching",
