@@ -28,6 +28,7 @@ internal object TellaReminderScheduler {
 
         if (!title.reminderEnabled || title.reminderAtMillis <= 0L || fireAt <= System.currentTimeMillis()) {
             manager.cancelUniqueWork(workName)
+            updateScheduledIds(context, title.id, false)
             return
         }
 
@@ -42,11 +43,20 @@ internal object TellaReminderScheduler {
             .build()
 
         manager.enqueueUniqueWork(workName, ExistingWorkPolicy.REPLACE, request)
+        updateScheduledIds(context, title.id, true)
     }
 
     fun cancel(context: Context, titleId: Int) {
         WorkManager.getInstance(context.applicationContext)
             .cancelUniqueWork("tella_custom_reminder_$titleId")
+        updateScheduledIds(context, titleId, false)
+    }
+
+    private fun updateScheduledIds(context: Context, titleId: Int, add: Boolean) {
+        val preferences = context.getSharedPreferences("tella_reminder_scheduler", Context.MODE_PRIVATE)
+        val ids = preferences.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
+        if (add) ids.add(titleId.toString()) else ids.remove(titleId.toString())
+        preferences.edit().putStringSet("scheduled_ids", ids).apply()
     }
 
     fun syncAll(context: Context, titles: List<TellaTitle>) {
@@ -95,8 +105,10 @@ internal class TellaReminderWorker(
             .build()
 
         NotificationManagerCompat.from(applicationContext).notify(10_000 + titleId, notification)
-        applicationContext.getSharedPreferences("tella_reminder_scheduler", Context.MODE_PRIVATE)
-            .edit().remove("scheduled_ids").apply()
+        val preferences = applicationContext.getSharedPreferences("tella_reminder_scheduler", Context.MODE_PRIVATE)
+        val scheduledIds = preferences.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
+        scheduledIds.remove(titleId.toString())
+        preferences.edit().putStringSet("scheduled_ids", scheduledIds).apply()
         return Result.success()
     }
 
