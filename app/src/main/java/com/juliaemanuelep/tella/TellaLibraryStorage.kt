@@ -4,8 +4,8 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Local library persistence. Preference key and JSON fields remain unchanged
-// to preserve existing installations and user data.
+// Local library persistence. Existing preference keys and fields are preserved;
+// new optional fields default safely for previously saved libraries.
 internal fun loadTitles(context: Context): List<TellaTitle> {
     val stored = context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
         .getString("titles", null)
