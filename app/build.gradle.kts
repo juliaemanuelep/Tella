@@ -32,7 +32,8 @@ android {
                 storeFile = file(stableStorePath!!)
                 storePassword = stableStorePassword
                 keyAlias = stableKeyAlias
-                keyPassword = stableKeyPassword
+                // PKCS12 no Java usa a senha do keystore também para desbloquear a chave privada.
+                keyPassword = stableStorePassword
             }
         }
     }
