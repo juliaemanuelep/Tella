@@ -98,9 +98,6 @@ private fun TellaApp() {
     var showSettings by remember { mutableStateOf(false) }
     var tmdbApiKey by remember { mutableStateOf(context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).getString("tmdb_api_key", "") ?: "") }
     var apiKeyDraft by remember { mutableStateOf(tmdbApiKey) }
-    var notificationsEnabled by remember {
-        mutableStateOf(context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).getBoolean("notifications_enabled", true))
-    }
     var selected by remember { mutableStateOf<TellaTitle?>(null) }
     var statDetail by remember { mutableStateOf<String?>(null) }
     var editTarget by remember { mutableStateOf<TellaTitle?>(null) }
@@ -317,24 +314,6 @@ private fun TellaApp() {
                             firebaseUser = null
                             syncReady = false
                         }, modifier = Modifier.fillMaxWidth()) { Text("Sair da conta", color = Blue) }
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Notificações diárias", color = Txt, fontSize = 13.sp)
-                            Text("Estreias e novos episódios", color = Muted, fontSize = 11.sp)
-                        }
-                        Switch(
-                            checked = notificationsEnabled,
-                            onCheckedChange = { enabled ->
-                                notificationsEnabled = enabled
-                                context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
-                                    .edit().putBoolean("notifications_enabled", enabled).apply()
-                                if (enabled) ReleaseNotificationScheduler.schedule(context)
-                                else ReleaseNotificationScheduler.cancel(context)
-                            },
-                            colors = SwitchDefaults.colors(checkedThumbColor = Blue, checkedTrackColor = BlueDark)
-                        )
                     }
                     SettingsRow("Aparência", "Tema escuro")
                     SettingsRow("Privacidade", "Biblioteca pessoal")
