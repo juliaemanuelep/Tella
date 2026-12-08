@@ -6,40 +6,78 @@ import org.json.JSONObject
 
 // Local library persistence. Preference key and JSON fields remain unchanged
 // to preserve existing installations and user data.
-internal fun loadTitles(context: Context): List<TellaTitle> {
-    val stored = context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
-        .getString("titles", null)
-    if (stored.isNullOrBlank()) return defaultTitles()
-    return try {
-        val array = JSONArray(stored)
-        buildList {
-            for (i in 0 until array.length()) {
-                val item = array.getJSONObject(i)
-                add(TellaTitle(
-                    id = item.optInt("id"),
-                    name = item.optString("name"),
-                    year = item.optInt("year"),
-                    genre = item.optString("genre"),
-                    type = item.optString("type", "series"),
-                    status = item.optString("status", "planned"),
-                    season = item.optInt("season", 1),
-                    episode = item.optInt("episode", 1),
-                    pending = item.optInt("pending"),
-                    watched = item.optInt("watched"),
-                    rating = item.optInt("rating"),
-                    posterUrl = item.optString("posterUrl"),
-                    summary = item.optString("summary"),
-                    catalogId = item.optInt("catalogId"),
-                    catalogSource = item.optString("catalogSource")
-                ))
-            }
+private fun parseStoredTitles(stored: String): List<TellaTitle> {
+    val array = JSONArray(stored)
+    return buildList {
+        for (i in 0 until array.length()) {
+            val item = array.getJSONObject(i)
+            add(TellaTitle(
+                id = item.optInt("id"),
+                name = item.optString("name"),
+                year = item.optInt("year"),
+                genre = item.optString("genre"),
+                type = item.optString("type", "series"),
+                status = item.optString("status", "planned"),
+                season = item.optInt("season", 1),
+                episode = item.optInt("episode", 1),
+                pending = item.optInt("pending"),
+                watched = item.optInt("watched"),
+                rating = item.optInt("rating"),
+                posterUrl = item.optString("posterUrl"),
+                summary = item.optString("summary"),
+                catalogId = item.optInt("catalogId"),
+                catalogSource = item.optString("catalogSource")
+            ))
         }
+    }
+}
+
+internal fun loadTitles(context: Context): List<TellaTitle> {
+    val prefs = context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
+    val stored = prefs.getString("titles", null) ?: return defaultTitles()
+    return try {
+        parseStoredTitles(stored)
     } catch (_: Exception) {
-        defaultTitles()
+        // Recover the most recent known-good copy before falling back to sample data.
+        val recovery = prefs.getString("titles_recovery", null)
+        val recovered = try {
+            if (recovery.isNullOrBlank()) null else parseStoredTitles(recovery)
+        } catch (_: Exception) {
+            null
+        }
+        if (recovered != null) {
+            prefs.edit().putString("titles", recovery).apply()
+            recovered
+        } else {
+            // Keep the damaged bytes so a later repair never silently destroys them.
+            prefs.edit().putString("titles_corrupt_backup", stored).apply()
+            defaultTitles()
+        }
     }
 }
 
 internal fun saveTitles(context: Context, titles: List<TellaTitle>) {
+    val prefs = context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
+    val current = prefs.getString("titles", null)
+    val editor = prefs.edit()
+    if (!current.isNullOrBlank()) {
+        try {
+            parseStoredTitles(current)
+            editor.putString("titles_recovery", current)
+        } catch (_: Exception) {
+            // Preserve malformed content separately; never treat it as a valid recovery point.
+            editor.putString("titles_corrupt_backup", current)
+            val recovery = prefs.getString("titles_recovery", null)
+            if (!recovery.isNullOrBlank()) {
+                try {
+                    parseStoredTitles(recovery)
+                    editor.putString("titles", recovery)
+                } catch (_: Exception) {
+                    // The current library will be replaced, but both raw copies remain preserved.
+                }
+            }
+        }
+    }
     val array = JSONArray()
     titles.forEach { title ->
         array.put(JSONObject().apply {
@@ -60,8 +98,7 @@ internal fun saveTitles(context: Context, titles: List<TellaTitle>) {
             put("catalogSource", title.catalogSource)
         })
     }
-    context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
-        .edit().putString("titles", array.toString()).apply()
+    editor.putString("titles", array.toString()).apply()
 }
 
 internal fun defaultTitles() = listOf(
