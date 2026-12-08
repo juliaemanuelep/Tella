@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d16">
+  <meta name="description" content="TELLA — seu espaço pessoal para acompanhar séries e filmes.">
+  <title>TELLA — Séries e filmes</title>
+  <link rel="icon" href="assets/tella-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <a class="brand" href="#inicio" data-page="inicio" aria-label="TELLA início">
+        <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="29" rx="7"/><rect class="screen" x="10" y="14" width="28" height="19" rx="3"/><path d="M18 42h12M24 38v4"/></svg></span>
+        <span class="brand-name">TELLA<span class="brand-dot">.</span></span>
+      </a>
+      <div class="nav-caption">BIBLIOTECA</div>
+      <nav class="main-nav">
+        <button class="nav-item active" data-page="inicio"><span class="nav-icon">⌂</span>Início</button>
+        <button class="nav-item" data-page="series"><span class="nav-icon">▣</span>Minhas séries</button>
+        <button class="nav-item" data-page="filmes"><span class="nav-icon">▤</span>Meus filmes</button>
+        <button class="nav-item" data-page="lista"><span class="nav-icon">＋</span>Quero assistir</button>
+        <button class="nav-item" data-page="historico"><span class="nav-icon">↺</span>Histórico</button>
+      </nav>
+      <div class="sidebar-bottom"><span class="status-dot"></span> Seu espaço, do seu jeito</div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="mini-mark">T</span> TELLA<span class="brand-dot">.</span></div>
+        <div class="topbar-spacer"></div>
+        <div class="private-label"><span class="lock">▣</span> BIBLIOTECA PESSOAL</div>
+        <button class="avatar" aria-label="Perfil pessoal">J</button>
+      </header>
+
+      <section class="page active" id="page-inicio">
+        <div class="welcome-row">
+          <div><div class="eyebrow">SUA CENTRAL DE ENTRETENIMENTO</div><h1>O que vamos <span>assistir?</span></h1><p class="subheading">Tudo o que você acompanha, em um só lugar.</p></div>
+          <button class="primary-button" data-action="add"><span>＋</span> Adicionar título</button>
+        </div>
+        <div class="search-wrap"><span class="search-icon">⌕</span><input id="global-search" type="search" placeholder="Buscar na sua biblioteca..." autocomplete="off"><kbd>⌕</kbd></div>
+        <div class="stats-grid">
+          <article class="stat-card"><span class="stat-symbol blue">▣</span><div><strong id="stat-series">0</strong><span>Séries acompanhadas</span></div></article>
+          <article class="stat-card"><span class="stat-symbol violet">▤</span><div><strong id="stat-movies">0</strong><span>Filmes na biblioteca</span></div></article>
+          <article class="stat-card"><span class="stat-symbol cyan">✓</span><div><strong id="stat-done">0</strong><span>Já assistidos</span></div></article>
+        </div>
+        <section class="content-section">
+          <div class="section-heading"><div><div class="eyebrow">CONTINUE DE ONDE PAROU</div><h2>Em acompanhamento</h2></div><button class="text-button" data-page="series">Ver biblioteca <span>→</span></button></div>
+          <div class="title-grid" id="continue-grid"></div>
+        </section>
+        <section class="content-section">
+          <div class="section-heading"><div><div class="eyebrow">SUA PRÓXIMA MARATONA</div><h2>Quero assistir</h2></div><button class="text-button" data-page="lista">Ver lista <span>→</span></button></div>
+          <div class="title-grid compact-grid" id="watchlist-grid"></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-series"><div class="page-heading"><div class="eyebrow">SUA COLEÇÃO</div><h1>Minhas séries</h1><p class="subheading">Acompanhe temporadas e episódios.</p></div><div class="filter-row"><div class="search-wrap small-search"><span class="search-icon">⌕</span><input class="page-search" data-target="series-grid" placeholder="Buscar série..."></div><button class="primary-button" data-action="add" data-kind="serie">＋ Adicionar série</button></div><div class="title-grid" id="series-grid"></div></section>
+
+      <section class="page" id="page-filmes"><div class="page-heading"><div class="eyebrow">NO SEU ACERVO</div><h1>Meus filmes</h1><p class="subheading">Seus filmes favoritos e já assistidos.</p></div><div class="filter-row"><div class="search-wrap small-search"><span class="search-icon">⌕</span><input class="page-search" data-target="movies-grid" placeholder="Buscar filme..."></div><button class="primary-button" data-action="add" data-kind="filme">＋ Adicionar filme</button></div><div class="title-grid" id="movies-grid"></div></section>
+
+      <section class="page" id="page-lista"><div class="page-heading"><div class="eyebrow">PARA DEPOIS</div><h1>Quero assistir</h1><p class="subheading">Uma lista só sua, para não esquecer nenhum título.</p></div><div class="filter-row"><div class="search-wrap small-search"><span class="search-icon">⌕</span><input class="page-search" data-target="list-grid" placeholder="Buscar na lista..."></div><button class="primary-button" data-action="add">＋ Adicionar título</button></div><div class="title-grid" id="list-grid"></div></section>
+
+      <section class="page" id="page-historico"><div class="page-heading"><div class="eyebrow">SUA JORNADA</div><h1>Histórico</h1><p class="subheading">Tudo o que você já marcou como assistido.</p></div><div class="title-grid" id="history-grid"></div></section>
+      <footer class="footer">TELLA<span class="brand-dot">.</span> <span>Seu universo de séries e filmes.</span></footer>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Navegação inferior">
+    <button class="active" data-page="inicio"><span>⌂</span>Início</button><button data-page="series"><span>▣</span>Séries</button><button data-page="filmes"><span>▤</span>Filmes</button><button data-page="lista"><span>＋</span>Lista</button><button data-page="historico"><span>↺</span>Histórico</button>
+  </nav>
+
+  <dialog id="title-dialog" class="modal">
+    <form id="title-form" method="dialog">
+      <div class="modal-head"><div><div class="eyebrow">SUA BIBLIOTECA</div><h2 id="dialog-title">Adicionar título</h2></div><button type="button" class="close-button" id="close-dialog" aria-label="Fechar">×</button></div>
+      <label>Nome do título<input id="title-name" required maxlength="90" placeholder="Ex.: Dark"></label>
+      <div class="form-two"><label>Tipo<select id="title-kind"><option value="serie">Série</option><option value="filme">Filme</option></select></label><label>Status<select id="title-status"><option value="acompanhando">Acompanhando</option><option value="quero">Quero assistir</option><option value="assistido">Assistido</option><option value="pausado">Pausado</option></select></label></div>
+      <div class="form-two" id="episode-fields"><label>Temporada<input id="title-season" type="number" min="1" value="1"></label><label>Episódio<input id="title-episode" type="number" min="0" value="0"></label></div>
+      <label>Observação <span class="optional">(opcional)</span><textarea id="title-notes" rows="2" maxlength="220" placeholder="Uma anotação pessoal..."></textarea></label>
+      <button class="primary-button submit-button" type="submit">Salvar na biblioteca</button>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
