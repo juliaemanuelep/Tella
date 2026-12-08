@@ -494,7 +494,7 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
     var results by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    LaunchedEffect(search) {
+    LaunchedEffect(search, catalogType, tmdbApiKey) {
         if (search.trim().length < 2) {
             results = emptyList()
             error = ""
