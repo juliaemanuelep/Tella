@@ -73,6 +73,7 @@ jobs:
           keytool -list -keystore "$TELLA_KEYSTORE_PATH" -storetype PKCS12 -storepass "$TELLA_KEYSTORE_PASSWORD" -alias "$TELLA_KEY_ALIAS" >/dev/null
           echo "Arquivo e senha da assinatura validados."
           keytool -list -v -keystore "$TELLA_KEYSTORE_PATH" -storetype PKCS12 -storepass "$TELLA_KEYSTORE_PASSWORD" -alias "$TELLA_KEY_ALIAS" | grep -E "SHA1:|SHA-1:" | head -n 1
+          gradle :app:testDebugUnitTest
           gradle :app:assembleDebug
           mkdir -p release
           cp app/build/outputs/apk/debug/app-debug.apk release/tella.apk
