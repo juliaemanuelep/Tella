@@ -62,7 +62,11 @@ internal object TellaReminderScheduler {
     fun syncAll(context: Context, titles: List<TellaTitle>) {
         val preferences = context.getSharedPreferences("tella_reminder_scheduler", Context.MODE_PRIVATE)
         val previousIds = preferences.getStringSet("scheduled_ids", emptySet()).orEmpty()
-        val active = titles.filter { it.reminderEnabled && it.reminderAtMillis > 0L }
+        val now = System.currentTimeMillis()
+        val active = titles.filter {
+            it.reminderEnabled && it.reminderAtMillis > 0L &&
+                it.reminderAtMillis - it.reminderLeadMinutes.coerceIn(0, 10080).toLong() * 60_000L > now
+        }
         val activeIds = active.map { it.id.toString() }.toSet()
 
         (previousIds - activeIds).forEach { id ->
