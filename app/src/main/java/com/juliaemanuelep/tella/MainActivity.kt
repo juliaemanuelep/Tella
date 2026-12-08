@@ -85,7 +85,11 @@ private fun TellaApp() {
     var page by remember { mutableStateOf("series") }
     var releaseInfo by remember { mutableStateOf(loadReleaseInfo(context)) }
     LaunchedEffect(page) {
-        if (page == "series") releaseInfo = loadReleaseInfo(context)
+        if (page == "series") {
+            releaseInfo = loadReleaseInfo(context)
+            kotlinx.coroutines.delay(15000)
+            releaseInfo = loadReleaseInfo(context)
+        }
     }
     var seriesTab by remember { mutableStateOf("watching") }
     var movieTab by remember { mutableStateOf("planned") }
@@ -401,7 +405,7 @@ private fun TellaApp() {
                     Text(if (item.type == "series") "Temporada " + item.season + " · Episódio " + item.episode else "Filme", color = Txt)
                     Text("Status: " + statusText(item.status), color = Blue)
                     if (item.type == "series") Text(item.pending.toString() + " episódios pendentes", color = Muted)
-                    if (item.type == "series") releaseInfo[item.catalogId]?.let { info ->
+                    if (item.type == "series") releaseInfo[item.id]?.let { info ->
                         releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 12.sp) }
                         if (info.episodeName.isNotBlank()) Text("Próximo episódio: " + info.episodeName, color = Muted, fontSize = 11.sp)
                     }
@@ -614,14 +618,14 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
         val watching = titles.filter { it.type == "series" && it.status == "watching" }
         SectionHeader("EM ACOMPANHAMENTO", watching.size.toString() + " séries")
         if (watching.isEmpty()) EmptyState("Nenhuma série em acompanhamento.")
-        watching.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }, releaseInfo[item.catalogId]) }
+        watching.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }, releaseInfo[item.id]) }
         val planned = titles.filter { it.type == "series" && it.status == "planned" }
         SectionHeader("AINDA NÃO COMECEI", planned.size.toString() + " séries")
         planned.forEach { item ->
             SeriesRow(item, { onOpen(item) }, {
                 val index = titles.indexOfFirst { it.id == item.id }
                 if (index >= 0) titles[index] = item.copy(status = "watching")
-            }, releaseInfo[item.catalogId])
+            }, releaseInfo[item.id])
         }
     } else {
         SectionHeader("UPCOMING EPISODES", "Próximos lançamentos")
