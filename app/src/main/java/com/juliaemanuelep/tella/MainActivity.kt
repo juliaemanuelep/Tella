@@ -86,9 +86,10 @@ private fun TellaApp() {
     var releaseInfo by remember { mutableStateOf(loadReleaseInfo(context)) }
     LaunchedEffect(page) {
         if (page == "series") {
-            releaseInfo = loadReleaseInfo(context)
-            kotlinx.coroutines.delay(15000)
-            releaseInfo = loadReleaseInfo(context)
+            while (true) {
+                releaseInfo = loadReleaseInfo(context)
+                kotlinx.coroutines.delay(15000)
+            }
         }
     }
     var seriesTab by remember { mutableStateOf("watching") }
@@ -389,7 +390,10 @@ private fun TellaApp() {
                         if (info == null) Text("Aguardando data de retorno do catálogo.", color = Muted, fontSize = 11.sp)
                         else {
                             releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 12.sp) }
-                            if (info.episodeName.isNotBlank()) Text("Próximo episódio: " + info.episodeName, color = Muted, fontSize = 11.sp)
+                            if (info.episodeName.isNotBlank()) Text(
+                                "Próximo episódio: T" + info.season + " · E" + info.episode + " — " + info.episodeName,
+                                color = Muted, fontSize = 11.sp
+                            )
                         }
                     }
                     if (item.rating > 0) Text("Avaliação: " + "★".repeat(item.rating), color = Color(0xFFF5C45B))
@@ -632,7 +636,16 @@ private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit
             Text("T" + item.season + " · E" + item.episode, color = Color(0xFFC4CEDB), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
             Text(item.genre, color = Muted, fontSize = 11.sp)
             Text(item.pending.toString() + " episódios pendentes", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-            releaseInfo?.let { info -> releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)) } }
+            releaseInfo?.let { info ->
+                releaseCountdownText(info)?.let {
+                    Text(it, color = Blue, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+                if (info.episodeName.isNotBlank()) {
+                    Text("Próximo: T" + info.season + " · E" + info.episode + " — " + info.episodeName,
+                        color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
             Text(statusText(item.status), color = Color(0xFFA9CFFF), fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
         }
         Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF10243B)).border(1.dp, Color(0xFF34506F), CircleShape).clickable(onClick = onAction),
