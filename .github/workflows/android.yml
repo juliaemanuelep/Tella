@@ -53,8 +53,15 @@ jobs:
           }
           with open(os.environ["GITHUB_ENV"], "a") as env_file:
               for key, value in values.items():
-                  env_file.write(f"{key}={value}\\n")
+                  env_file.write(f"{key}={value}\n")
           PY
+
+      - name: Verify persistent signing configuration
+        run: |
+          if [ -z "$TELLA_KEYSTORE_PATH" ] || [ ! -f "$TELLA_KEYSTORE_PATH" ]; then
+            echo "A chave de assinatura permanente não foi carregada. Configure TELLA_SIGNING_BUNDLE nos secrets do GitHub antes de publicar atualizações."
+            exit 1
+          fi
 
       - name: Build signed APK
         run: |
