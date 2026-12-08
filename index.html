@@ -51,6 +51,15 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 .settings-sheet .panel{margin:0}
 .avatar{cursor:pointer;user-select:none}
 
+
+.stat-click{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.stat-click:active{transform:scale(.98)}
+.stat-click:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.stat-detail-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.stat-detail-row:last-child{border-bottom:0}
+.stat-detail-row button{background:none;border:0;color:var(--text);text-align:left;padding:0;font-weight:700}
+.stat-detail-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+
 </style>
 </head>
 <body>
@@ -105,11 +114,11 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <div style="font-size:20px;font-weight:800" id="profileName">Meu perfil</div><div class="sub" id="profileHandle">@meuperfil · Sua coleção pessoal</div>
 <div class="section-head"><h3>STATISTICS</h3><button class="muted-link" onclick="showStats()">Ver detalhes →</button></div>
 <div class="stat-grid">
-<div class="stat"><b id="statSeries">0</b><span>SÉRIES ACOMPANHADAS</span></div>
-<div class="stat"><b id="statCompleted">0</b><span>SÉRIES CONCLUÍDAS</span></div>
-<div class="stat"><b id="statEpisodes">0</b><span>EPISÓDIOS ASSISTIDOS</span></div>
-<div class="stat"><b id="statMovies">0</b><span>FILMES ASSISTIDOS</span></div>
-<div class="stat"><b id="statHours">0h</b><span>HORAS ASSISTIDAS</span></div></div>
+<button type="button" class="stat stat-click" data-stat="watching"><b id="statSeries">0</b><span>SÉRIES ACOMPANHADAS</span></button>
+<button type="button" class="stat stat-click" data-stat="completed"><b id="statCompleted">0</b><span>SÉRIES CONCLUÍDAS</span></div>
+<button type="button" class="stat stat-click" data-stat="episodes"><b id="statEpisodes">0</b><span>EPISÓDIOS ASSISTIDOS</span></div>
+<button type="button" class="stat stat-click" data-stat="movies"><b id="statMovies">0</b><span>FILMES ASSISTIDOS</span></div>
+<button type="button" class="stat stat-click" data-stat="hours"><b id="statHours">0h</b><span>HORAS ASSISTIDAS</span></div></div>
 
 <div class="panel" id="profileFavorites">
   <div class="section-head" style="margin-top:0"><h3>MEUS FAVORITOS</h3><span class="count" id="favoriteCount">0 títulos</span></div>
@@ -167,6 +176,14 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <label class="field-label">CAPA (OPCIONAL)</label><input class="field" id="itemPoster" type="file" accept="image/*">
 <div class="modal-actions"><button type="button" class="small-btn" id="cancelModal">Cancelar</button><button type="submit" class="primary-btn" style="margin:0">Salvar título</button></div>
 </form></div></div>
+
+<div class="modal-backdrop" id="statDetailBackdrop">
+  <div class="modal">
+    <div class="section-head" style="margin-top:0"><h2 id="statDetailTitle">Detalhes</h2><button class="small-btn" id="closeStatDetail" type="button">Fechar</button></div>
+    <div id="statDetailContent"></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="detailBackdrop"><div class="modal"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="detailTitle">Detalhes</h2><button class="small-btn" id="closeDetail">Fechar</button></div><div id="detailContent"></div></div></div>
 <input type="file" id="avatarFile" accept="image/*" class="hidden">
 
@@ -230,6 +247,37 @@ $('customLists').innerHTML=data.lists.length?data.lists.map((l,i)=>'<button clas
 
 save();renderHistory();
 }
+
+function openStatDetail(kind){
+ let title='', items=[];
+ if(kind==='watching'){title='Séries acompanhadas';items=data.series.filter(x=>x.status==='watching')}
+ if(kind==='completed'){title='Séries concluídas';items=data.series.filter(x=>x.status==='completed')}
+ if(kind==='episodes'){title='Episódios assistidos';items=data.series.filter(x=>(x.watched||0)>0)}
+ if(kind==='movies'){title='Filmes assistidos';items=data.movies.filter(x=>x.status==='completed')}
+ if(kind==='hours'){
+  title='Horas assistidas';
+  items=[...data.series.filter(x=>(x.watched||0)>0),...data.movies.filter(x=>x.status==='completed')];
+ }
+ $('statDetailTitle').textContent=title;
+ $('statDetailContent').innerHTML=items.length?items.map(x=>{
+  const isSeries=x.type==='series'||data.series.some(s=>s.id===x.id);
+  const detail=isSeries
+   ? (x.watched||0)+' episódios assistidos · T'+(x.season||1)+' E'+(x.episode||1)
+   : (x.minutes||0)+' minutos · '+(x.rating?'★'.repeat(x.rating):'Filme assistido');
+  return '<div class="stat-detail-row"><div><button type="button" data-stat-open="'+esc(x.id)+'">'+esc(x.name)+'</button><small>'+detail+'</small></div><span class="badge-status">'+(isSeries?'Série':'Filme')+'</span></div>';
+ }).join(''):'<div class="empty-state">Ainda não há títulos nesta estatística.</div>';
+ $('statDetailBackdrop').classList.add('open');
+}
+document.querySelectorAll('[data-stat]').forEach(card=>{
+ card.addEventListener('click',()=>openStatDetail(card.dataset.stat));
+});
+$('closeStatDetail').addEventListener('click',()=>$('statDetailBackdrop').classList.remove('open'));
+$('statDetailBackdrop').addEventListener('click',e=>{if(e.target===$('statDetailBackdrop'))$('statDetailBackdrop').classList.remove('open')});
+$('statDetailContent').addEventListener('click',e=>{
+ const b=e.target.closest('[data-stat-open]');if(!b)return;
+ $('statDetailBackdrop').classList.remove('open');detail(b.dataset.statOpen);
+});
+
 function renderHistory(){let box=$('historyPanel');if(!box){box=document.createElement('div');box.id='historyPanel';box.className='panel';box.innerHTML='<h3>HISTÓRICO RECENTE</h3><div id="historyRows"></div>';$('profile').insertBefore(box,$('moreStats'))}
 $('historyRows').innerHTML=data.history.slice().reverse().map(h=>'<div class="settings-line"><span>'+esc(h.title)+' · '+esc(h.detail)+'</span><span class="sub">'+new Date(h.date).toLocaleDateString('pt-BR')+'</span></div>').join('')||'<div class="sub">O histórico aparecerá aqui quando você registrar episódios e filmes assistidos.</div>'}
 function openModal(type='series',item=null){editingId=item?.id||null;rating=item?.rating||0;$('itemType').value=item?.type||type;$('itemName').value=item?.name||'';$('itemYear').value=item?.year||'';$('itemGenre').value=item?.genre||'';$('itemSynopsis').value=item?.synopsis||'';$('itemStatus').value=item?.status||(type==='movie'?'planned':'watching');$('itemSeason').value=item?.season||1;$('itemEpisode').value=item?.episode||1;$('itemPending').value=item?.pending||0;$('seriesFields').classList.toggle('hidden',$('itemType').value!=='series');$('movieFields').classList.toggle('hidden',$('itemType').value!=='movie');$('modalTitle').textContent=item?'Editar título':'Adicionar título';document.querySelectorAll('[data-star]').forEach(b=>b.classList.toggle('selected',+b.dataset.star<=rating));$('modalBackdrop').classList.add('open')}
