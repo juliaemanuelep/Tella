@@ -63,6 +63,7 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
         val apiKey = settings.getString("tmdb_api_key", "").orEmpty()
 
         try {
+            val releaseInfo = JSONObject()
             for (i in 0 until titles.length()) {
                 val item = titles.optJSONObject(i) ?: continue
                 if (item.optString("status") == "completed") continue
@@ -70,21 +71,31 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
                 val id = item.optInt("catalogId")
                 if (id <= 0) continue
                 when (item.optString("catalogSource")) {
-                    "tvmaze" -> checkSeries(name, id, today)
+                    "tvmaze" -> {
+                        val next = checkSeries(name, id, today)
+                        if (next != null) releaseInfo.put(id.toString(), next)
+                    }
                     "tmdb" -> if (apiKey.isNotBlank()) checkMovie(name, id, apiKey, today)
                 }
             }
+            settings.edit().putString("tella_series_release_info", releaseInfo.toString()).apply()
             Result.success()
         } catch (_: Exception) {
             Result.retry()
         }
     }
 
-    private fun checkSeries(name: String, showId: Int, today: LocalDate) {
+    private fun checkSeries(name: String, showId: Int, today: LocalDate): JSONObject? {
         val episodes = JSONArray(getJson("https://api.tvmaze.com/shows/$showId/episodes"))
+        var nextEpisode: JSONObject? = null
+        var nextDate: LocalDate? = null
         for (i in 0 until episodes.length()) {
             val episode = episodes.optJSONObject(i) ?: continue
             val date = runCatching { LocalDate.parse(episode.optString("airdate")) }.getOrNull() ?: continue
+            if (!date.isBefore(today) && (nextDate == null || date.isBefore(nextDate))) {
+                nextDate = date
+                nextEpisode = episode
+            }
             val days = ChronoUnit.DAYS.between(today, date)
             if (days !in -1L..7L) continue
             val season = episode.optInt("season")
@@ -98,6 +109,20 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
                 "$episodeName — temporada $season, episódio $number em $date."
             }
             notifyOnce(key, name, message)
+        }
+        val upcoming = nextEpisode ?: return null
+        val date = nextDate ?: return null
+        val daysUntilReturn = ChronoUnit.DAYS.between(today, date)
+        if (daysUntilReturn == 7L || daysUntilReturn == 0L) {
+            val event = if (daysUntilReturn == 0L) "hoje" else "daqui a 7 dias"
+            val key = "tvmaze_" + showId + "_" + date + "_retorno_" + daysUntilReturn
+            notifyOnce(key, name, "A série voltará $event ($date).")
+        }
+        return JSONObject().apply {
+            put("date", date.toString())
+            put("episodeName", upcoming.optString("name"))
+            put("season", upcoming.optInt("season"))
+            put("episode", upcoming.optInt("number"))
         }
     }
 
