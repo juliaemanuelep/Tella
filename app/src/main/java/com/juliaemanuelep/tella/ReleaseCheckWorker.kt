@@ -58,10 +58,6 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val settings = applicationContext.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
         if (!settings.getBoolean("notifications_enabled", true)) return@withContext Result.success()
-        if (Build.VERSION.SDK_INT >= 33 &&
-            applicationContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return@withContext Result.success()
-
         createNotificationChannel()
         val stored = applicationContext.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
             .getString("titles", null) ?: return@withContext Result.success()
@@ -179,6 +175,9 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
     }
 
     private fun notifyOnce(key: String, title: String, message: String) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            applicationContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
         val prefs = applicationContext.getSharedPreferences("tella_notifications", Context.MODE_PRIVATE)
         if (prefs.getBoolean(key, false)) return
         val notification = NotificationCompat.Builder(applicationContext, RELEASE_CHANNEL_ID)
