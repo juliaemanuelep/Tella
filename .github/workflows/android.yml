@@ -36,36 +36,42 @@ jobs:
 
       - name: Build signed APK
         env:
-          TELLA_SIGNING_BUNDLE: ${{ secrets.TELLA_SIGNING_BUNDLE }}
+          TELLA_KEYSTORE_BASE64: ${{ secrets.TELLA_KEYSTORE_BASE64 }}
+          TELLA_KEYSTORE_PASSWORD: ${{ secrets.TELLA_KEYSTORE_PASSWORD }}
+          TELLA_KEY_ALIAS: ${{ secrets.TELLA_KEY_ALIAS }}
+          TELLA_KEY_PASSWORD: ${{ secrets.TELLA_KEY_PASSWORD }}
         run: |
           set +x
           python3 - <<'PY'
-          import base64, binascii, json, os, shlex
+          import base64, binascii, os
           from pathlib import Path
-          bundle_text = os.environ.get("TELLA_SIGNING_BUNDLE", "")
-          if not bundle_text:
-              raise SystemExit("Secret TELLA_SIGNING_BUNDLE não configurado.")
+
+          required = [
+              "TELLA_KEYSTORE_BASE64",
+              "TELLA_KEYSTORE_PASSWORD",
+              "TELLA_KEY_ALIAS",
+              "TELLA_KEY_PASSWORD",
+          ]
+          missing = [name for name in required if not os.environ.get(name)]
+          if missing:
+              raise SystemExit("Secrets de assinatura ausentes: " + ", ".join(missing))
+
           try:
-              bundle = json.loads(bundle_text)
-              raw = "".join(bundle["keystore_base64"].split())
-              keystore_bytes = base64.b64decode(raw, validate=True)
-              if not keystore_bytes:
+              encoded = "".join(os.environ["TELLA_KEYSTORE_BASE64"].split())
+              data = base64.b64decode(encoded, validate=True)
+              if not data:
                   raise ValueError("arquivo vazio")
-              values = {
-                  "TELLA_KEYSTORE_PATH": str(Path(os.environ["RUNNER_TEMP"]) / "tella-signing.p12"),
-                  "TELLA_KEYSTORE_PASSWORD": bundle["keystore_password"],
-                  "TELLA_KEY_ALIAS": bundle["key_alias"],
-                  "TELLA_KEY_PASSWORD": bundle["key_password"],
-              }
-              Path(values["TELLA_KEYSTORE_PATH"]).write_bytes(keystore_bytes)
-              env_path = Path(os.environ["RUNNER_TEMP"]) / "tella-signing.env"
-              env_path.write_text("".join(f"export {k}={shlex.quote(str(v))}\\n" for k,v in values.items()))
-              env_path.chmod(0o600)
-          except (ValueError, KeyError, TypeError, json.JSONDecodeError, binascii.Error) as error:
-              raise SystemExit("Secret TELLA_SIGNING_BUNDLE inválido: confirme JSON e Base64 do arquivo .p12.") from error
+          except (ValueError, binascii.Error):
+              raise SystemExit("TELLA_KEYSTORE_BASE64 inválido. Cole somente o Base64 do arquivo .p12.")
+
+          keystore = Path(os.environ["RUNNER_TEMP"]) / "tella-signing.p12"
+          keystore.write_bytes(data)
+          keystore.chmod(0o600)
+          print("Arquivo de assinatura recebido e decodificado.")
           PY
-          source "$RUNNER_TEMP/tella-signing.env"
+          export TELLA_KEYSTORE_PATH="$RUNNER_TEMP/tella-signing.p12"
           keytool -list -keystore "$TELLA_KEYSTORE_PATH" -storetype PKCS12 -storepass "$TELLA_KEYSTORE_PASSWORD" -alias "$TELLA_KEY_ALIAS" >/dev/null
+          echo "Arquivo e senha da assinatura validados."
           gradle :app:assembleDebug
           mkdir -p release
           cp app/build/outputs/apk/debug/app-debug.apk release/tella.apk
