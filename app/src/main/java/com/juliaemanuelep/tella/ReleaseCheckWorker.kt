@@ -11,8 +11,10 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +36,15 @@ object ReleaseNotificationScheduler {
         val prefs = context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("notifications_enabled", true)) return
         val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val manager = WorkManager.getInstance(context)
+        val initialRequest = OneTimeWorkRequestBuilder<ReleaseCheckWorker>()
+            .setConstraints(constraints)
+            .build()
+        manager.enqueueUniqueWork("tella_initial_release_check", ExistingWorkPolicy.KEEP, initialRequest)
         val request = PeriodicWorkRequestBuilder<ReleaseCheckWorker>(24, TimeUnit.HOURS)
             .setConstraints(constraints)
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+        manager.enqueueUniquePeriodicWork(
             RELEASE_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request
         )
     }
@@ -68,14 +75,17 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
                 val item = titles.optJSONObject(i) ?: continue
                 if (item.optString("status") == "completed") continue
                 val name = item.optString("name", "Título")
-                val id = item.optInt("catalogId")
-                if (id <= 0) continue
-                when (item.optString("catalogSource")) {
-                    "tvmaze" -> {
-                        val next = checkSeries(name, id, today)
-                        if (next != null) releaseInfo.put(id.toString(), next)
+                val catalogId = item.optInt("catalogId")
+                val source = item.optString("catalogSource")
+                val localTitleId = item.optInt("id")
+                if (item.optString("type") == "series") {
+                    val showId = if (catalogId > 0) catalogId else runCatching { findTvMazeShowId(name) }.getOrNull() ?: 0
+                    if (showId > 0) {
+                        val next = checkSeries(name, showId, today)
+                        if (next != null) releaseInfo.put(localTitleId.toString(), next)
                     }
-                    "tmdb" -> if (apiKey.isNotBlank()) checkMovie(name, id, apiKey, today)
+                } else if (source == "tmdb" && catalogId > 0 && apiKey.isNotBlank()) {
+                    checkMovie(name, catalogId, apiKey, today)
                 }
             }
             settings.edit().putString("tella_series_release_info", releaseInfo.toString()).apply()
@@ -83,6 +93,16 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
         } catch (_: Exception) {
             Result.retry()
         }
+    }
+
+    private fun findTvMazeShowId(name: String): Int {
+        val encoded = URLEncoder.encode(name, "UTF-8")
+        val results = JSONArray(getJson("https://api.tvmaze.com/search/shows?q=$encoded"))
+        for (i in 0 until results.length()) {
+            val show = results.optJSONObject(i)?.optJSONObject("show") ?: continue
+            if (show.optString("name").equals(name, ignoreCase = true)) return show.optInt("id")
+        }
+        return 0
     }
 
     private fun checkSeries(name: String, showId: Int, today: LocalDate): JSONObject? {
@@ -113,9 +133,13 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
         val upcoming = nextEpisode ?: return null
         val date = nextDate ?: return null
         val daysUntilReturn = ChronoUnit.DAYS.between(today, date)
-        if (daysUntilReturn == 7L || daysUntilReturn == 0L) {
-            val event = if (daysUntilReturn == 0L) "hoje" else "daqui a 7 dias"
-            val key = "tvmaze_" + showId + "_" + date + "_retorno_" + daysUntilReturn
+        if (daysUntilReturn in 0L..7L) {
+            val event = when (daysUntilReturn) {
+                0L -> "hoje"
+                1L -> "amanhã"
+                else -> "daqui a $daysUntilReturn dias"
+            }
+            val key = "tvmaze_" + showId + "_" + date + "_retorno"
             notifyOnce(key, name, "A série voltará $event ($date).")
         }
         return JSONObject().apply {
