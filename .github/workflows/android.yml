@@ -38,7 +38,8 @@ jobs:
           import base64, json, os
           from pathlib import Path
 
-          bundle = json.loads(os.environ["TELLA_SIGNING_BUNDLE"])
+          raw_bundle = "".join(os.environ["TELLA_SIGNING_BUNDLE"].split())
+          bundle = json.loads(raw_bundle)
           keystore = Path(os.environ["RUNNER_TEMP"]) / "tella-signing.p12"
           keystore.write_bytes(base64.b64decode(bundle["keystore_base64"]))
           values = {
