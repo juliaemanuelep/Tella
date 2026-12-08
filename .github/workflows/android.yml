@@ -1,5 +1,5 @@
 name: TELLA Android build and release
-run-name: TELLA Android build
+run-name: ${{ github.event.head_commit.message || 'Execução manual do TELLA' }}
 
 on:
   push:
