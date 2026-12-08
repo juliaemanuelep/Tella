@@ -1,223 +1,108 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090d16">
-  <meta name="description" content="TELLA — seu espaço pessoal para acompanhar séries e filmes.">
-  <title>TELLA — Séries e filmes</title>
-  <link rel="icon" href="assets/tella-icon.svg" type="image/svg+xml">
-  <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{color-scheme:dark;--bg:#090d16;--panel:#101725;--panel2:#141e2e;--line:#202c3e;--text:#f1f5fb;--muted:#8290a5;--blue:#5596ff;--blue2:#3479e8;--cyan:#53c7df;--violet:#9a83ff;--radius:17px}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer}.app-shell{min-height:100vh}.sidebar{width:238px;position:fixed;inset:0 auto 0 0;background:#0c121e;border-right:1px solid var(--line);padding:28px 17px;display:flex;flex-direction:column;z-index:5}.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text);padding:0 9px 42px}.brand-mark{width:36px;height:36px;background:var(--blue);border-radius:11px;display:grid;place-items:center}.brand-mark svg{width:29px;fill:#0b1422;stroke:#0b1422;stroke-width:2}.brand-mark svg .screen{fill:#f5f8ff;stroke:#f5f8ff}.brand-name{font:800 22px Manrope,sans-serif;letter-spacing:2px}.brand-dot{color:var(--blue)}.nav-caption,.eyebrow{font-size:10px;letter-spacing:1.55px;font-weight:700;color:#72839b}.nav-caption{padding:0 12px 13px}.main-nav{display:grid;gap:6px}.nav-item{border:0;background:transparent;color:#98a5b8;text-align:left;padding:12px 13px;border-radius:10px;display:flex;align-items:center;gap:13px;font-size:13px;transition:.2s}.nav-item:hover,.nav-item.active{background:#17253a;color:#eaf2ff}.nav-item.active{box-shadow:inset 3px 0 var(--blue)}.nav-icon{font-size:19px;width:20px;text-align:center;color:#8da1bd}.nav-item.active .nav-icon{color:var(--blue)}.sidebar-bottom{margin-top:auto;color:#72839b;font-size:11px;padding:15px 10px}.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#55c6a1;margin-right:7px}.main-content{margin-left:238px;max-width:1500px;padding:0 48px 24px}.topbar{height:76px;border-bottom:1px solid rgba(32,44,62,.75);display:flex;align-items:center;gap:17px}.topbar-spacer{flex:1}.private-label{font-size:9px;letter-spacing:1.1px;color:#8290a5}.lock{color:var(--blue);margin-right:6px}.avatar{width:32px;height:32px;border-radius:50%;border:1px solid #35517a;background:#172b48;color:#cfe1ff;font-weight:700}.mobile-brand,.mobile-nav{display:none}.page{display:none;padding-top:39px;min-height:calc(100vh - 150px)}.page.active{display:block}.welcome-row{display:flex;align-items:center;justify-content:space-between;gap:20px}.welcome-row h1,.page-heading h1{font:800 clamp(27px,3vw,38px) Manrope,sans-serif;letter-spacing:-1.2px;margin:9px 0 7px}.welcome-row h1 span{color:var(--blue)}.subheading{color:var(--muted);font-size:13px;margin:0}.primary-button{border:0;border-radius:10px;background:var(--blue);color:#081323;font-weight:700;font-size:12px;padding:12px 16px;box-shadow:0 5px 18px #3479e822;transition:.2s}.primary-button:hover{background:#78adff;transform:translateY(-1px)}.primary-button span{font-size:16px;margin-right:4px}.search-wrap{height:47px;margin:27px 0 21px;background:#101826;border:1px solid var(--line);border-radius:11px;display:flex;align-items:center;padding:0 14px;gap:10px;max-width:620px}.search-icon{font-size:23px;color:#7186a4;transform:rotate(-20deg)}.search-wrap input{border:0;outline:0;background:transparent;color:var(--text);width:100%;font-size:12px}.search-wrap input::placeholder{color:#66758b}.search-wrap kbd{color:#71839d;border:1px solid #29364a;border-radius:5px;padding:2px 6px;font-size:11px}.stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:43px}.stat-card{background:linear-gradient(120deg,#121d2d,#101725);border:1px solid var(--line);border-radius:14px;padding:17px;display:flex;align-items:center;gap:14px;min-height:82px}.stat-symbol{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px}.stat-symbol.blue{background:#1b3458;color:#70aaff}.stat-symbol.violet{background:#30294f;color:#aa9aff}.stat-symbol.cyan{background:#183943;color:#6ed5e6}.stat-card strong{display:block;font:800 21px Manrope,sans-serif}.stat-card div span{font-size:10px;color:var(--muted)}.content-section{margin:0 0 39px}.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:17px}.section-heading h2{font:700 19px Manrope,sans-serif;margin:5px 0 0}.text-button{border:0;background:transparent;color:#8ebaff;font-size:11px}.text-button span{font-size:16px;margin-left:5px}.title-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.title-card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden;transition:.2s}.title-card:hover{border-color:#3b5d89;transform:translateY(-2px)}.poster{height:145px;background:linear-gradient(135deg,#172b48,#1c2338 55%,#202c40);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.poster:before,.poster:after{content:"";position:absolute;border:1px solid #ffffff0d;border-radius:50%;width:180px;height:180px}.poster:after{width:115px;height:115px}.poster-letter{font:800 43px Manrope,sans-serif;color:#d9e8ff55;z-index:1}.poster-badge{position:absolute;left:10px;top:10px;border:1px solid #ffffff20;background:#0a1220b8;color:#c8d9f1;padding:4px 7px;border-radius:5px;font-size:8px;letter-spacing:.6px;text-transform:uppercase}.card-body{padding:12px}.card-title{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card-meta{font-size:10px;color:var(--muted);margin-top:5px}.card-actions{display:flex;gap:7px;margin-top:12px}.mini-button{border:1px solid #2b3a50;background:#172235;color:#a9c9f6;border-radius:7px;padding:6px 8px;font-size:9px}.mini-button.danger{color:#d99b9b}.empty-state{grid-column:1/-1;border:1px dashed #29384d;border-radius:13px;padding:30px 20px;text-align:center;color:var(--muted);font-size:12px}.empty-state strong{display:block;color:#cbd7e8;font:700 14px Manrope;margin-bottom:7px}.page-heading{margin-bottom:23px}.filter-row{display:flex;align-items:center;gap:12px;margin-bottom:22px}.small-search{margin:0;max-width:390px;flex:1}.compact-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.footer{border-top:1px solid var(--line);padding:22px 0;color:#64738a;font:800 11px Manrope;letter-spacing:1px}.footer span:last-child{font:400 10px 'DM Sans';letter-spacing:0;margin-left:9px}.modal{width:min(440px,calc(100% - 28px));border:1px solid #2a3a52;border-radius:17px;background:#101927;color:var(--text);padding:23px;box-shadow:0 25px 90px #0009}.modal::backdrop{background:#03060bbd;backdrop-filter:blur(4px)}.modal-head{display:flex;justify-content:space-between;align-items:start;margin-bottom:22px}.modal h2{font:700 20px Manrope;margin:5px 0}.close-button{border:0;background:#1b293b;color:#b9c7d9;border-radius:8px;width:30px;height:30px;font-size:20px}.modal label{display:block;color:#aebbd0;font-size:11px;margin-bottom:15px}.modal input,.modal select,.modal textarea{display:block;width:100%;margin-top:7px;background:#0b1320;border:1px solid #29384d;border-radius:8px;padding:11px;color:#edf4ff;outline:none;font-size:12px}.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:var(--blue)}.form-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.optional{color:#65748a}.submit-button{width:100%;margin-top:3px}.toast{position:fixed;bottom:25px;left:50%;transform:translate(-50%,20px);opacity:0;background:#1d344f;color:#e8f2ff;border:1px solid #3a5d85;border-radius:9px;padding:11px 16px;font-size:12px;transition:.25s;pointer-events:none;z-index:20}.toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:1050px){.main-content{padding:0 28px}.title-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.compact-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.sidebar{display:none}.main-content{margin:0;padding:0 17px 95px}.topbar{height:61px}.mobile-brand{display:flex;align-items:center;font:800 17px Manrope;letter-spacing:1.5px}.mini-mark{display:grid;place-items:center;background:var(--blue);color:#071323;width:27px;height:27px;border-radius:8px;margin-right:8px}.private-label{font-size:8px}.avatar{width:29px;height:29px}.page{padding-top:28px;min-height:calc(100vh - 160px)}.welcome-row{align-items:flex-start;flex-direction:column}.welcome-row h1,.page-heading h1{font-size:28px}.welcome-row .primary-button{align-self:stretch}.search-wrap{max-width:none;margin:22px 0 17px}.stats-grid{gap:8px;margin-bottom:34px}.stat-card{padding:11px 9px;gap:8px;min-height:75px;flex-direction:column;align-items:flex-start}.stat-symbol{width:29px;height:29px;font-size:15px}.stat-card strong{font-size:17px}.stat-card div span{font-size:9px;display:block;line-height:1.3}.section-heading h2{font-size:17px}.title-grid,.compact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.poster{height:125px}.filter-row{align-items:stretch;flex-direction:column}.small-search{max-width:none;min-height:44px}.filter-row .primary-button{align-self:flex-start}.mobile-nav{display:flex;position:fixed;z-index:10;bottom:0;left:0;right:0;padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:#0c121ef5;border-top:1px solid #253247;justify-content:space-around;backdrop-filter:blur(14px)}.mobile-nav button{border:0;background:transparent;color:#7f8da2;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:54px}.mobile-nav button span{font-size:19px}.mobile-nav button.active{color:#83b5ff}.footer{font-size:10px}.toast{bottom:85px}.modal{padding:19px}}
-@media(max-width:360px){.main-content{padding-left:12px;padding-right:12px}.private-label{display:none}.title-grid{gap:8px}.poster{height:110px}.card-body{padding:9px}.stat-card div span{font-size:8px}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TELLA</title>
+<style>
+:root{--bg:#090c12;--panel:#111722;--panel2:#151e2b;--line:#263346;--text:#f3f6fb;--muted:#8e9bad;--blue:#398bff;--blue2:#1d5db5;--green:#48c79a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input{font:inherit}button{cursor:pointer;color:inherit}.app{max-width:520px;min-height:100vh;margin:auto;background:linear-gradient(180deg,#0c121c 0,#090c12 240px);padding-bottom:82px}
+header{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #182332;position:sticky;top:0;background:#0b111bf2;backdrop-filter:blur(12px);z-index:5}
+.logo{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:900;letter-spacing:2px}.logo-mark{width:38px;height:38px;border-radius:11px;background:var(--blue);color:#071426;display:grid;place-items:center;font-size:25px;font-weight:900;letter-spacing:0}.logo-name{white-space:nowrap}.logo-name span{color:var(--blue)}.header-note{margin-left:auto;margin-right:16px;color:var(--muted);font-size:10px;letter-spacing:1.6px;white-space:nowrap}.avatar{width:38px;height:38px;border:1px solid #34547b;border-radius:50%;background:#172b49;display:grid;place-items:center;font-weight:800;color:#c9ddff}
+main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-size:11px;letter-spacing:1.5px;color:var(--blue);font-weight:800}.h1{font-size:25px;font-weight:850;margin:3px 0 14px}.sub{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin:4px -2px 18px}.tab{padding:12px 2px 10px;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:1px;border:0;background:none;border-bottom:2px solid transparent}.tab.active{color:#fff;border-color:var(--blue)}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}.section-head h3{font-size:13px;letter-spacing:1.1px;margin:0}.count{font-size:11px;color:var(--muted)}
+.series-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #1b2635}.poster{width:58px;height:78px;border-radius:7px;flex:none;display:grid;place-items:center;text-align:center;font-size:10px;font-weight:900;letter-spacing:.5px;padding:4px;box-shadow:inset 0 -30px 35px #0006}
+.p1{background:linear-gradient(145deg,#234e76,#111827 55%,#b36b3d)}.p2{background:linear-gradient(145deg,#9b4e55,#321d38 65%,#e6a46c)}.p3{background:linear-gradient(145deg,#416d6b,#162a36 60%,#c1a46b)}.p4{background:linear-gradient(145deg,#6752a0,#1d1b39 60%,#d5a3ce)}.p5{background:linear-gradient(145deg,#b27b38,#39221b 65%,#d8c08c)}.p6{background:linear-gradient(145deg,#386b9a,#101d34 65%,#7bb3d7)}
+.info{min-width:0;flex:1}.name{font-weight:750;font-size:14px}.episode{font-size:12px;color:#c4cedb;margin-top:3px}.ep-title{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pending{font-size:11px;color:var(--muted);margin-top:5px}.check{width:34px;height:34px;border:1px solid #34506f;border-radius:50%;background:#10243b;color:#8ec0ff;font-size:17px;flex:none}.check:active{transform:scale(.94);background:var(--blue);color:white}
+.accordion{width:100%;display:flex;justify-content:space-between;align-items:center;background:#111a27;border:1px solid var(--line);border-radius:9px;padding:13px 14px;margin:18px 0 6px;text-align:left;font-size:12px;font-weight:800;letter-spacing:1px}.accordion small{color:var(--muted);font-weight:500;letter-spacing:0}.hidden{display:none}
+.movie-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px 11px}.movie-card .poster{width:100%;height:auto;aspect-ratio:2/2.8;border-radius:8px;font-size:12px}.movie-title{font-size:12px;font-weight:700;margin-top:6px}.movie-meta{font-size:10px;color:var(--muted);margin-top:2px}
+.search{width:100%;padding:12px 14px;background:#111a27;border:1px solid var(--line);border-radius:9px;color:white;outline:none;margin:8px 0 14px}.chips{display:flex;gap:8px;overflow:auto;padding-bottom:5px}.chip{white-space:nowrap;border:1px solid var(--line);border-radius:20px;padding:7px 12px;color:#b7c3d2;background:#101722;font-size:11px}.chip.active{background:#16345a;border-color:#2869b7;color:#fff}
+.feature{background:linear-gradient(115deg,#17365a,#111b2a 70%);border:1px solid #244a78;border-radius:12px;padding:17px;margin:15px 0}.feature strong{font-size:16px}.feature p{font-size:12px;color:#c2d2e5;margin:5px 0 0}
+.profile-cover{height:125px;border-radius:12px;background:radial-gradient(circle at 75% 25%,#4e8fd4 0,transparent 25%),linear-gradient(125deg,#142b48,#1b4b79,#101725);position:relative;margin-bottom:44px}.profile-avatar{position:absolute;left:17px;bottom:-30px;width:68px;height:68px;border:4px solid var(--bg);border-radius:50%;background:linear-gradient(135deg,#78aee9,#244d80);display:grid;place-items:center;font-size:23px;font-weight:900}.edit{position:absolute;right:12px;bottom:12px;background:#0d1c2e;border:1px solid #41648b;border-radius:20px;padding:7px 11px;font-size:11px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:10px}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px;margin:12px 0}.panel h3{font-size:13px;margin:0 0 12px}.bar{height:7px;border-radius:9px;background:#253247;overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;background:var(--blue);border-radius:9px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;margin-top:12px}.calendar span{padding:9px 0;border-radius:8px;font-size:12px;color:#bdc8d6}.calendar .dayhead{color:var(--muted);font-size:10px}.calendar .marked{background:#17375e;color:#fff}.calendar .today{outline:1px solid var(--blue)}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);height:70px;background:#0c121df5;border-top:1px solid #263346;display:flex;justify-content:space-around;align-items:center;z-index:10;backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom)}
+.nav{border:0;background:none;color:#77869a;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:62px}.nav .ico{font-size:19px}.nav.active{color:#75b4ff}.nav.active .ico{filter:drop-shadow(0 0 7px #398bff88)}
+.muted-link{border:0;background:none;color:#78b6ff;font-size:11px}.empty{padding:28px;text-align:center;color:var(--muted);font-size:13px}
+@media(min-width:520px){body{padding:15px 0}.app{border:1px solid #1a2635;border-radius:18px;overflow:hidden;min-height:calc(100vh - 30px)}.bottom{bottom:15px;border-radius:0 0 18px 18px}}
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Navegação principal">
-      <a class="brand" href="#inicio" data-page="inicio" aria-label="TELLA início">
-        <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="29" rx="7"/><rect class="screen" x="10" y="14" width="28" height="19" rx="3"/><path d="M18 42h12M24 38v4"/></svg></span>
-        <span class="brand-name">TELLA<span class="brand-dot">.</span></span>
-      </a>
-      <div class="nav-caption">BIBLIOTECA</div>
-      <nav class="main-nav">
-        <button class="nav-item active" data-page="inicio"><span class="nav-icon">⌂</span>Início</button>
-        <button class="nav-item" data-page="series"><span class="nav-icon">▣</span>Minhas séries</button>
-        <button class="nav-item" data-page="filmes"><span class="nav-icon">▤</span>Meus filmes</button>
-        <button class="nav-item" data-page="lista"><span class="nav-icon">＋</span>Quero assistir</button>
-        <button class="nav-item" data-page="historico"><span class="nav-icon">↺</span>Histórico</button>
-      </nav>
-      <div class="sidebar-bottom"><span class="status-dot"></span> Seu espaço, do seu jeito</div>
-    </aside>
+<div class="app">
+<header><div class="logo"><div class="logo-mark">T</div><div class="logo-name">ELLA<span>.</span></div></div><div class="header-note">▣ BIBLIOTECA PESSOAL</div><div class="avatar">J</div></header>
+<main>
+<section id="series" class="page active">
+<div class="eyebrow">SUA BIBLIOTECA</div><div class="h1">Séries</div>
+<div class="tabs"><button class="tab active" data-tab="watch">WATCH LIST</button><button class="tab" data-tab="upcoming">UPCOMING</button></div>
+<div id="watch" class="tabpane">
+<div class="section-head"><h3>WATCH NEXT</h3><span class="count">3 séries</span></div>
+<div id="watchRows">
+<div class="series-row"><div class="poster p1">DARK</div><div class="info"><div class="name">Dark</div><div class="episode">T3 · E5</div><div class="ep-title">Vida e Morte</div><div class="pending">8 episódios pendentes</div></div><button class="check" aria-label="Marcar episódio como assistido">✓</button></div>
+<div class="series-row"><div class="poster p2">THE<br>BEAR</div><div class="info"><div class="name">The Bear</div><div class="episode">T3 · E2</div><div class="ep-title">Next</div><div class="pending">5 episódios pendentes</div></div><button class="check">✓</button></div>
+<div class="series-row"><div class="poster p3">THE<br>LAST OF US</div><div class="info"><div class="name">The Last of Us</div><div class="episode">T1 · E6</div><div class="ep-title">Kin</div><div class="pending">3 episódios pendentes</div></div><button class="check">✓</button></div>
+</div>
+<button class="accordion" id="startedToggle"><span>HAVEN'T STARTED <small> · 2 séries</small></span><span id="startedArrow">⌄</span></button>
+<div id="startedRows" class="hidden">
+<div class="series-row"><div class="poster p4">SEVERANCE</div><div class="info"><div class="name">Ruptura</div><div class="episode">2 temporadas</div><div class="ep-title">Ainda não começou</div></div><button class="check">＋</button></div>
+<div class="series-row"><div class="poster p5">SUCCESSION</div><div class="info"><div class="name">Succession</div><div class="episode">4 temporadas</div><div class="ep-title">Ainda não começou</div></div><button class="check">＋</button></div>
+</div>
+</div>
+<div id="upcoming" class="tabpane hidden">
+<div class="section-head"><h3>UPCOMING EPISODES</h3><span class="count">Próximos lançamentos</span></div>
+<div class="series-row"><div class="poster p6">HOUSE<br>OF THE<br>DRAGON</div><div class="info"><div class="name">A Casa do Dragão</div><div class="episode">T3 · E1</div><div class="ep-title">Estreia prevista · 2027</div></div><span class="count">—</span></div>
+<div class="series-row"><div class="poster p2">THE<br>BEAR</div><div class="info"><div class="name">The Bear</div><div class="episode">Novos episódios</div><div class="ep-title">Data ainda não confirmada</div></div><span class="count">—</span></div>
+</div>
+</section>
+<section id="movies" class="page">
+<div class="eyebrow">SUA BIBLIOTECA</div><div class="h1">Filmes</div>
+<div class="tabs"><button class="tab active" data-movie="watchlist">WATCHLIST</button><button class="tab" data-movie="watched">WATCHED</button><button class="tab" data-movie="favorites">FAVORITES</button></div>
+<div id="watchlist" class="moviepane"><div class="section-head"><h3>PARA ASSISTIR</h3><span class="count">3 filmes</span></div><div class="movie-grid">
+<div class="movie-card"><div class="poster p4">DUNE<br>PART TWO</div><div class="movie-title">Duna: Parte Dois</div><div class="movie-meta">2024 · Ficção</div></div>
+<div class="movie-card"><div class="poster p5">POOR<br>THINGS</div><div class="movie-title">Pobres Criaturas</div><div class="movie-meta">2023 · Drama</div></div>
+<div class="movie-card"><div class="poster p6">PAST<br>LIVES</div><div class="movie-title">Vidas Passadas</div><div class="movie-meta">2023 · Romance</div></div></div></div>
+<div id="watched" class="moviepane hidden"><div class="section-head"><h3>JÁ ASSISTIDOS</h3><span class="count">2 filmes</span></div><div class="movie-grid">
+<div class="movie-card"><div class="poster p1">INTER<br>STELLAR</div><div class="movie-title">Interestelar</div><div class="movie-meta">★★★★★ · 9/10</div></div>
+<div class="movie-card"><div class="poster p3">AFTER<br>SUN</div><div class="movie-title">Aftersun</div><div class="movie-meta">★★★★☆ · 8/10</div></div></div></div>
+<div id="favorites" class="moviepane hidden"><div class="section-head"><h3>SEUS FAVORITOS</h3></div><div class="movie-grid"><div class="movie-card"><div class="poster p1">INTER<br>STELLAR</div><div class="movie-title">Interestelar</div><div class="movie-meta">Favorito · 9/10</div></div></div></div>
+</section>
+<section id="discover" class="page">
+<div class="eyebrow">EXPLORE</div><div class="h1">Descobrir</div>
+<input class="search" placeholder="Buscar séries e filmes..." />
+<div class="chips"><button class="chip active">Em alta</button><button class="chip">Mais bem avaliados</button><button class="chip">Lançamentos</button><button class="chip">Drama</button><button class="chip">Ficção</button></div>
+<div class="feature"><strong>Encontre sua próxima história</strong><p>Explore títulos, conheça sinopses e adicione séries ou filmes à sua biblioteca pessoal.</p></div>
+<div class="section-head"><h3>POPULARES</h3><span class="count">Séries e filmes</span></div>
+<div class="movie-grid"><div class="movie-card"><div class="poster p2">THE<br>BEAR</div><div class="movie-title">The Bear</div><div class="movie-meta">Série · Drama</div></div><div class="movie-card"><div class="poster p6">DUNE</div><div class="movie-title">Duna</div><div class="movie-meta">Filme · Ficção</div></div><div class="movie-card"><div class="poster p3">THE<br>WHITE LOTUS</div><div class="movie-title">The White Lotus</div><div class="movie-meta">Série · Drama</div></div></div>
+</section>
+<section id="profile" class="page">
+<div class="eyebrow">SUA CONTA</div><div class="h1">Perfil</div>
+<div class="profile-cover"><div class="profile-avatar">J</div><button class="edit">Editar perfil</button></div>
+<div style="font-size:20px;font-weight:800">Meu perfil</div><div class="sub">@meuperfil · Sua coleção pessoal</div>
+<div class="section-head"><h3>STATISTICS</h3><button class="muted-link" onclick="showStats()">Ver detalhes →</button></div>
+<div class="stat-grid"><div class="stat"><b>248</b><span>EPISÓDIOS ASSISTIDOS</span></div><div class="stat"><b>186h</b><span>EM SÉRIES</span></div><div class="stat"><b>42</b><span>FILMES ASSISTIDOS</span></div><div class="stat"><b>91h</b><span>EM FILMES</span></div></div>
+<div id="moreStats" class="panel hidden"><h3>SEU HISTÓRICO</h3><div class="sub">Atividade neste ano</div><p>Seu mês mais ativo: Outubro</p><p>Gênero mais assistido: Drama</p><p>Média das avaliações: 8,6/10</p><div class="bar"><i style="width:72%"></i></div></div>
+<div class="panel"><h3>MY COLLECTION</h3><div class="movie-grid"><div class="movie-card"><div class="poster p1">DARK</div><div class="movie-title">Dark</div></div><div class="movie-card"><div class="poster p2">THE BEAR</div><div class="movie-title">The Bear</div></div><div class="movie-card"><div class="poster p6">DUNE</div><div class="movie-title">Duna</div></div></div></div>
+<div class="panel"><h3>MY BADGES</h3><div class="chips"><span class="chip">Primeira série</span><span class="chip">50 episódios</span><span class="chip">Cinéfila</span></div></div>
+<div class="panel"><h3>CONFIGURAÇÕES</h3><div class="sub">Lembretes · Aparência · Privacidade · Backup</div></div>
+</section>
 
-    <main class="main-content">
-      <header class="topbar">
-        <div class="mobile-brand"><span class="mini-mark">T</span> TELLA<span class="brand-dot">.</span></div>
-        <div class="topbar-spacer"></div>
-        <div class="private-label"><span class="lock">▣</span> BIBLIOTECA PESSOAL</div>
-        <button class="avatar" aria-label="Perfil pessoal">J</button>
-      </header>
-
-      <section class="page active" id="page-inicio">
-        <div class="welcome-row">
-          <div><div class="eyebrow">SUA CENTRAL DE ENTRETENIMENTO</div><h1>O que vamos <span>assistir?</span></h1><p class="subheading">Tudo o que você acompanha, em um só lugar.</p></div>
-          <button class="primary-button" data-action="add"><span>＋</span> Adicionar título</button>
-        </div>
-        <div class="search-wrap"><span class="search-icon">⌕</span><input id="global-search" type="search" placeholder="Buscar na sua biblioteca..." autocomplete="off"><kbd>⌕</kbd></div>
-        <div class="stats-grid">
-          <article class="stat-card"><span class="stat-symbol blue">▣</span><div><strong id="stat-series">0</strong><span>Séries acompanhadas</span></div></article>
-          <article class="stat-card"><span class="stat-symbol violet">▤</span><div><strong id="stat-movies">0</strong><span>Filmes na biblioteca</span></div></article>
-          <article class="stat-card"><span class="stat-symbol cyan">✓</span><div><strong id="stat-done">0</strong><span>Já assistidos</span></div></article>
-        </div>
-        <section class="content-section">
-          <div class="section-heading"><div><div class="eyebrow">CONTINUE DE ONDE PAROU</div><h2>Em acompanhamento</h2></div><button class="text-button" data-page="series">Ver biblioteca <span>→</span></button></div>
-          <div class="title-grid" id="continue-grid"></div>
-        </section>
-        <section class="content-section">
-          <div class="section-heading"><div><div class="eyebrow">SUA PRÓXIMA MARATONA</div><h2>Quero assistir</h2></div><button class="text-button" data-page="lista">Ver lista <span>→</span></button></div>
-          <div class="title-grid compact-grid" id="watchlist-grid"></div>
-        </section>
-      </section>
-
-      <section class="page" id="page-series"><div class="page-heading"><div class="eyebrow">SUA COLEÇÃO</div><h1>Minhas séries</h1><p class="subheading">Acompanhe temporadas e episódios.</p></div><div class="filter-row"><div class="search-wrap small-search"><span class="search-icon">⌕</span><input class="page-search" data-target="series-grid" placeholder="Buscar série..."></div><button class="primary-button" data-action="add" data-kind="serie">＋ Adicionar série</button></div><div class="title-grid" id="series-grid"></div></section>
-
-      <section class="page" id="page-filmes"><div class="page-heading"><div class="eyebrow">NO SEU ACERVO</div><h1>Meus filmes</h1><p class="subheading">Seus filmes favoritos e já assistidos.</p></div><div class="filter-row"><div class="search-wrap small-search"><span class="search-icon">⌕</span><input class="page-search" data-target="movies-grid" placeholder="Buscar filme..."></div><button class="primary-button" data-action="add" data-kind="filme">＋ Adicionar filme</button></div><div class="title-grid" id="movies-grid"></div></section>
-
-      <section class="page" id="page-lista"><div class="page-heading"><div class="eyebrow">PARA DEPOIS</div><h1>Quero assistir</h1><p class="subheading">Uma lista só sua, para não esquecer nenhum título.</p></div><div class="filter-row"><div class="search-wrap small-search"><span class="search-icon">⌕</span><input class="page-search" data-target="list-grid" placeholder="Buscar na lista..."></div><button class="primary-button" data-action="add">＋ Adicionar título</button></div><div class="title-grid" id="list-grid"></div></section>
-
-      <section class="page" id="page-historico"><div class="page-heading"><div class="eyebrow">SUA JORNADA</div><h1>Histórico</h1><p class="subheading">Tudo o que você já marcou como assistido.</p></div><div class="title-grid" id="history-grid"></div></section>
-      <footer class="footer">TELLA<span class="brand-dot">.</span> <span>Seu universo de séries e filmes.</span></footer>
-    </main>
-  </div>
-
-  <nav class="mobile-nav" aria-label="Navegação inferior">
-    <button class="active" data-page="inicio"><span>⌂</span>Início</button><button data-page="series"><span>▣</span>Séries</button><button data-page="filmes"><span>▤</span>Filmes</button><button data-page="lista"><span>＋</span>Lista</button><button data-page="historico"><span>↺</span>Histórico</button>
-  </nav>
-
-  <dialog id="title-dialog" class="modal">
-    <form id="title-form" method="dialog">
-      <div class="modal-head"><div><div class="eyebrow">SUA BIBLIOTECA</div><h2 id="dialog-title">Adicionar título</h2></div><button type="button" class="close-button" id="close-dialog" aria-label="Fechar">×</button></div>
-      <label>Nome do título<input id="title-name" required maxlength="90" placeholder="Ex.: Dark"></label>
-      <div class="form-two"><label>Tipo<select id="title-kind"><option value="serie">Série</option><option value="filme">Filme</option></select></label><label>Status<select id="title-status"><option value="acompanhando">Acompanhando</option><option value="quero">Quero assistir</option><option value="assistido">Assistido</option><option value="pausado">Pausado</option></select></label></div>
-      <div class="form-two" id="episode-fields"><label>Temporada<input id="title-season" type="number" min="1" value="1"></label><label>Episódio<input id="title-episode" type="number" min="0" value="0"></label></div>
-      <label>Observação <span class="optional">(opcional)</span><textarea id="title-notes" rows="2" maxlength="220" placeholder="Uma anotação pessoal..."></textarea></label>
-      <button class="primary-button submit-button" type="submit">Salvar na biblioteca</button>
-    </form>
-  </dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script>
-(() => {
-  const STORAGE_KEY = 'tella-library-v1';
-  let titles = load();
-  const $ = (id) => document.getElementById(id);
-  const pages = ['inicio','series','filmes','lista','historico'];
-  let toastTimer;
-
-  function load() {
-    try { const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); return Array.isArray(value) ? value : []; }
-    catch { return []; }
-  }
-  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(titles)); }
-  function notify(message) {
-    const toast = $('toast'); toast.textContent = message; toast.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
-  }
-  function navigate(page) {
-    if (!pages.includes(page)) return;
-    document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.id === 'page-' + page));
-    document.querySelectorAll('[data-page]').forEach(el => el.classList.toggle('active', el.dataset.page === page));
-    window.scrollTo({top:0,behavior:'smooth'});
-  }
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
-  function statusLabel(status) {
-    return ({acompanhando:'Acompanhando',quero:'Quero assistir',assistido:'Assistido',pausado:'Pausado'})[status] || status;
-  }
-  function card(item) {
-    const letter = escapeHtml((item.name || '?').trim().charAt(0).toUpperCase());
-    const meta = item.kind === 'serie' ? (item.season ? 'Temporada ' + item.season + ' · Episódio ' + item.episode : 'Série') : 'Filme';
-    const progress = item.status === 'acompanhando' && item.kind === 'serie' ? '<button class="mini-button" data-action="episode" data-id="' + item.id + '">＋ Episódio</button>' : '';
-    const done = item.status !== 'assistido' ? '<button class="mini-button" data-action="done" data-id="' + item.id + '">Marcar assistido</button>' : '<button class="mini-button" data-action="restore" data-id="' + item.id + '">Reabrir</button>';
-    return '<article class="title-card"><div class="poster"><span class="poster-badge">' + escapeHtml(statusLabel(item.status)) + '</span><span class="poster-letter">' + letter + '</span></div><div class="card-body"><div class="card-title" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</div><div class="card-meta">' + meta + '</div>' + (item.notes ? '<div class="card-meta">' + escapeHtml(item.notes) + '</div>' : '') + '<div class="card-actions">' + progress + done + '<button class="mini-button danger" data-action="delete" data-id="' + item.id + '" aria-label="Excluir ' + escapeHtml(item.name) + '">×</button></div></div></article>';
-  }
-  function empty(message, detail) {
-    return '<div class="empty-state"><strong>' + message + '</strong>' + detail + '</div>';
-  }
-  function renderGrid(id, items, message, detail) {
-    const el = $(id); if (!el) return;
-    el.innerHTML = items.length ? items.map(card).join('') : empty(message, detail);
-  }
-  function render() {
-    const series = titles.filter(x => x.kind === 'serie');
-    const movies = titles.filter(x => x.kind === 'filme');
-    const watching = titles.filter(x => x.status === 'acompanhando');
-    const watchlist = titles.filter(x => x.status === 'quero');
-    const watched = titles.filter(x => x.status === 'assistido');
-    $('stat-series').textContent = series.length;
-    $('stat-movies').textContent = movies.length;
-    $('stat-done').textContent = watched.length;
-    renderGrid('continue-grid', watching.slice(0,4), 'Sua lista está esperando por você', 'Adicione uma série e acompanhe seu progresso por aqui.');
-    renderGrid('watchlist-grid', watchlist.slice(0,4), 'Nenhum título por enquanto', 'Guarde aqui o que você quer assistir depois.');
-    renderGrid('series-grid', series, 'Nenhuma série cadastrada', 'Use “Adicionar série” para começar sua biblioteca.');
-    renderGrid('movies-grid', movies, 'Nenhum filme cadastrado', 'Adicione filmes para organizar seu acervo pessoal.');
-    renderGrid('list-grid', watchlist, 'Sua lista está vazia', 'Adicione títulos que pretende assistir.');
-    renderGrid('history-grid', watched, 'Seu histórico ainda está vazio', 'Quando marcar um título como assistido, ele aparecerá aqui.');
-  }
-  function openDialog(kind) {
-    $('title-form').reset();
-    $('title-kind').value = kind || 'serie';
-    $('title-status').value = 'acompanhando';
-    $('title-season').value = 1; $('title-episode').value = 0;
-    toggleEpisodeFields();
-    $('title-dialog').showModal();
-    setTimeout(() => $('title-name').focus(), 50);
-  }
-  function toggleEpisodeFields() {
-    $('episode-fields').hidden = $('title-kind').value !== 'serie';
-  }
-  function findTitle(id) { return titles.find(x => x.id === id); }
-
-  document.addEventListener('click', event => {
-    const pageButton = event.target.closest('[data-page]');
-    if (pageButton) { navigate(pageButton.dataset.page); return; }
-    const actionButton = event.target.closest('[data-action]');
-    if (!actionButton) return;
-    const action = actionButton.dataset.action;
-    if (action === 'add') { openDialog(actionButton.dataset.kind); return; }
-    const item = findTitle(actionButton.dataset.id);
-    if (!item) return;
-    if (action === 'delete') {
-      if (!confirm('Excluir "' + item.name + '" da sua biblioteca?')) return;
-      titles = titles.filter(x => x.id !== item.id); save(); render(); notify('Título removido.');
-    } else if (action === 'done') {
-      item.status = 'assistido'; save(); render(); notify('Marcado como assistido.');
-    } else if (action === 'restore') {
-      item.status = item.kind === 'serie' ? 'acompanhando' : 'quero'; save(); render(); notify('Título atualizado.');
-    } else if (action === 'episode') {
-      item.episode = Number(item.episode || 0) + 1;
-      save(); render(); notify('Episódio atualizado.');
-    }
-  });
-
-  $('title-kind').addEventListener('change', toggleEpisodeFields);
-  $('close-dialog').addEventListener('click', () => $('title-dialog').close());
-  $('title-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const name = $('title-name').value.trim();
-    if (!name) return;
-    const kind = $('title-kind').value;
-    titles.unshift({
-      id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random(),
-      name, kind, status: $('title-status').value,
-      season: kind === 'serie' ? Math.max(1, Number($('title-season').value) || 1) : null,
-      episode: kind === 'serie' ? Math.max(0, Number($('title-episode').value) || 0) : null,
-      notes: $('title-notes').value.trim(), createdAt: new Date().toISOString()
-    });
-    save(); render(); $('title-dialog').close(); notify('Título salvo na sua biblioteca.');
-  });
-
-  $('global-search').addEventListener('input', event => {
-    const query = event.target.value.trim().toLocaleLowerCase('pt-BR');
-    if (!query) { render(); return; }
-    const found = titles.filter(x => x.name.toLocaleLowerCase('pt-BR').includes(query));
-    renderGrid('continue-grid', found, 'Nenhum resultado encontrado', 'Tente outro nome.');
-    renderGrid('watchlist-grid', [], ' ', ' ');
-    navigate('inicio');
-  });
-  document.querySelectorAll('.page-search').forEach(input => input.addEventListener('input', () => {
-    const query = input.value.trim().toLocaleLowerCase('pt-BR');
-    const all = input.dataset.target === 'series-grid' ? titles.filter(x => x.kind === 'serie') : input.dataset.target === 'movies-grid' ? titles.filter(x => x.kind === 'filme') : titles.filter(x => x.status === 'quero');
-    const found = query ? all.filter(x => x.name.toLocaleLowerCase('pt-BR').includes(query)) : all;
-    renderGrid(input.dataset.target, found, 'Nenhum resultado encontrado', 'Tente outro nome.');
-  }));
-
-  render();
-})();
-  </script>
-</body>
-</html>
+</main>
+<nav class="bottom">
+<button class="nav active" data-page="series"><span class="ico">▤</span>Séries</button>
+<button class="nav" data-page="movies"><span class="ico">▣</span>Filmes</button>
+<button class="nav" data-page="discover"><span class="ico">⌕</span>Descobrir</button>
+<button class="nav" data-page="profile"><span class="ico">◉</span>Perfil</button>
+</nav>
+</div>
+<script>
+document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(b.dataset.page).classList.add('active');window.scrollTo(0,0)}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpane').forEach(x=>x.classList.add('hidden'));document.getElementById(b.dataset.tab).classList.remove('hidden')}));
+document.querySelectorAll('[data-movie]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-movie]').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.moviepane').forEach(x=>x.classList.add('hidden'));document.getElementById(b.dataset.movie).classList.remove('hidden')}));
+document.getElementById('startedToggle').addEventListener('click',()=>{let el=document.getElementById('startedRows');el.classList.toggle('hidden');document.getElementById('startedArrow').textContent=el.classList.contains('hidden')?'⌄':'⌃'});
+document.querySelectorAll('.check').forEach(b=>b.addEventListener('click',()=>{let row=b.closest('.series-row');let ep=row.querySelector('.episode');let pending=row.querySelector('.pending');if(ep&&pending){let m=ep.textContent.match(/T(\d+) · E(\d+)/);if(m){ep.textContent=`T${m[1]} · E${Number(m[2])+1}`;let n=Number((pending.textContent.match(/\d+/)||[1])[0]);pending.textContent=`${Math.max(0,n-1)} episódios pendentes`;b.textContent='✓';b.style.background='#173c36';b.style.borderColor='#367b68';}}else{b.textContent='✓';b.style.color='#48c79a';}}));
+function showStats(){document.getElementById('moreStats').classList.toggle('hidden')}
+document.querySelectorAll('.chip').forEach(c=>{if(c.tagName==='BUTTON')c.addEventListener('click',()=>{if(c.parentElement.classList.contains('chips')){c.parentElement.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));c.classList.add('active')}})});
+</script>
+</body></html>
