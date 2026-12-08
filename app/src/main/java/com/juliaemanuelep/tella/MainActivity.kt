@@ -632,10 +632,11 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
             }, releaseInfo[item.id])
         }
     } else {
-        SectionHeader("UPCOMING EPISODES", "Próximos lançamentos")
-        SeriesRow(TellaTitle(90, "A Casa do Dragão", 2027, "Fantasia", "series", "planned", 3), {}, {})
-        SeriesRow(TellaTitle(91, "The Bear", 2026, "Drama", "series", "planned"), {}, {})
-        Text("As datas serão conectadas ao catálogo nas próximas etapas.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+        val upcoming = titles.filter { it.type == "series" && it.status != "completed" && releaseInfo.containsKey(it.id) }
+            .sortedBy { releaseInfo[it.id]?.date.orEmpty() }
+        SectionHeader("RETORNOS E PRÓXIMOS EPISÓDIOS", upcoming.size.toString() + " séries")
+        if (upcoming.isEmpty()) EmptyState("Ainda não há datas de retorno confirmadas para suas séries.")
+        upcoming.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }, releaseInfo[item.id]) }
     }
     Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
