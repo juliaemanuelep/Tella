@@ -3,9 +3,20 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val stableStorePath = System.getenv("TELLA_KEYSTORE_PATH")
+val stableStorePassword = System.getenv("TELLA_KEYSTORE_PASSWORD")
+val stableKeyAlias = System.getenv("TELLA_KEY_ALIAS")
+val stableKeyPassword = System.getenv("TELLA_KEY_PASSWORD")
+val hasStableSigning = !stableStorePath.isNullOrBlank() &&
+    !stableStorePassword.isNullOrBlank() &&
+    !stableKeyAlias.isNullOrBlank() &&
+    !stableKeyPassword.isNullOrBlank()
+
 android {
     namespace = "com.juliaemanuelep.tella"
     compileSdk = 36
+
     defaultConfig {
         applicationId = "com.juliaemanuelep.tella"
         minSdk = 24
@@ -13,6 +24,26 @@ android {
         versionCode = 1
         versionName = "2.0.0"
     }
+
+    signingConfigs {
+        if (hasStableSigning) {
+            create("stable") {
+                storeFile = file(stableStorePath!!)
+                storePassword = stableStorePassword
+                keyAlias = stableKeyAlias
+                keyPassword = stableKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            if (hasStableSigning) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
+        }
+    }
+
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -20,6 +51,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2025.10.01")
     implementation(composeBom)
