@@ -1,6 +1,10 @@
 package com.juliaemanuelep.tella
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.ActivityCompat
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
@@ -56,6 +60,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(9, 12, 18)
         window.navigationBarColor = android.graphics.Color.rgb(12, 18, 29)
+        val notificationPrefs = getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
+        ReleaseNotificationScheduler.schedule(this)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !notificationPrefs.getBoolean("notification_permission_requested", false)
+        ) {
+            notificationPrefs.edit().putBoolean("notification_permission_requested", true).apply()
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4102)
+        }
         setContent { TellaApp() }
     }
 }
@@ -77,6 +90,9 @@ private fun TellaApp() {
     var showSettings by remember { mutableStateOf(false) }
     var tmdbApiKey by remember { mutableStateOf(context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).getString("tmdb_api_key", "") ?: "") }
     var apiKeyDraft by remember { mutableStateOf(tmdbApiKey) }
+    var notificationsEnabled by remember {
+        mutableStateOf(context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).getBoolean("notifications_enabled", true))
+    }
     var selected by remember { mutableStateOf<TellaTitle?>(null) }
     var statDetail by remember { mutableStateOf<String?>(null) }
     var editTarget by remember { mutableStateOf<TellaTitle?>(null) }
@@ -176,7 +192,24 @@ private fun TellaApp() {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("SUA CONTA", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     SettingsRow("Nome e avatar", "Editar")
-                    SettingsRow("Lembretes", "Em preparação")
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Notificações diárias", color = Txt, fontSize = 13.sp)
+                            Text("Estreias e novos episódios", color = Muted, fontSize = 11.sp)
+                        }
+                        Switch(
+                            checked = notificationsEnabled,
+                            onCheckedChange = { enabled ->
+                                notificationsEnabled = enabled
+                                context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
+                                    .edit().putBoolean("notifications_enabled", enabled).apply()
+                                if (enabled) ReleaseNotificationScheduler.schedule(context)
+                                else ReleaseNotificationScheduler.cancel(context)
+                            },
+                            colors = SwitchDefaults.colors(checkedThumbColor = Blue, checkedTrackColor = BlueDark)
+                        )
+                    }
                     SettingsRow("Aparência", "Tema escuro")
                     SettingsRow("Privacidade", "Biblioteca pessoal")
                     SettingsRow("Backup / exportar", "Etapa futura")

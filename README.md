@@ -20,8 +20,15 @@ O projeto Android utiliza Kotlin e Jetpack Compose.
 - app/src/main/AndroidManifest.xml — configuração do aplicativo.
 - app/build.gradle.kts — dependências e configuração Android.
 
-### Estado desta etapa
-Esta primeira entrega estabelece a estrutura nativa, as quatro áreas principais (Séries, Filmes, Descobrir e Perfil), componentes visuais, navegação inferior e adaptação de largura para telas móveis. Os dados de demonstração ainda estão em memória; persistência, catálogo externo, sincronização e notificações serão desenvolvidos nas etapas seguintes.
+### Notificações
+- Verificação automática em segundo plano a cada 24 horas, com conexão à internet.
+- Séries vinculadas ao TVmaze: episódios lançados recentemente e episódios previstos para os próximos sete dias.
+- Filmes vinculados ao TMDB: estreias previstas para os próximos sete dias e lançamentos recentes.
+- Controle para ativar ou desativar os avisos em Configurações.
+- Avisos deduplicados para não repetir o mesmo episódio ou estreia.
+- O Android exige permissão de notificações; nenhum aviso é exibido se a permissão estiver negada.
+
+A verificação usa os IDs de catálogo salvos na biblioteca. Títulos cadastrados manualmente sem vínculo com TVmaze/TMDB não podem ser consultados automaticamente.
 
 ## Privacidade
 O TELLA é uma biblioteca pessoal, sem perfis públicos, avaliações sociais, comentários ou recursos de comunidade.

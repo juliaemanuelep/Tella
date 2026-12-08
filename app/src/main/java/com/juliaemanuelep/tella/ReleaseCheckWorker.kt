@@ -1,0 +1,158 @@
+package com.juliaemanuelep.tella
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.util.concurrent.TimeUnit
+
+private const val RELEASE_CHANNEL_ID = "tella_releases"
+private const val RELEASE_WORK_NAME = "tella_daily_release_check"
+
+object ReleaseNotificationScheduler {
+    fun schedule(context: Context) {
+        val prefs = context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("notifications_enabled", true)) return
+        val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val request = PeriodicWorkRequestBuilder<ReleaseCheckWorker>(24, TimeUnit.HOURS)
+            .setConstraints(constraints)
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            RELEASE_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request
+        )
+    }
+
+    fun cancel(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(RELEASE_WORK_NAME)
+    }
+}
+
+class ReleaseCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val settings = applicationContext.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
+        if (!settings.getBoolean("notifications_enabled", true)) return@withContext Result.success()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            applicationContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return@withContext Result.success()
+
+        createNotificationChannel()
+        val stored = applicationContext.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
+            .getString("titles", null) ?: return@withContext Result.success()
+        val titles = try { JSONArray(stored) } catch (_: Exception) { return@withContext Result.success() }
+        val today = LocalDate.now()
+        val apiKey = settings.getString("tmdb_api_key", "").orEmpty()
+
+        try {
+            for (i in 0 until titles.length()) {
+                val item = titles.optJSONObject(i) ?: continue
+                if (item.optString("status") == "completed") continue
+                val name = item.optString("name", "Título")
+                val id = item.optInt("catalogId")
+                if (id <= 0) continue
+                when (item.optString("catalogSource")) {
+                    "tvmaze" -> checkSeries(name, id, today)
+                    "tmdb" -> if (apiKey.isNotBlank()) checkMovie(name, id, apiKey, today)
+                }
+            }
+            Result.success()
+        } catch (_: Exception) {
+            Result.retry()
+        }
+    }
+
+    private fun checkSeries(name: String, showId: Int, today: LocalDate) {
+        val episodes = JSONArray(getJson("https://api.tvmaze.com/shows/$showId/episodes"))
+        for (i in 0 until episodes.length()) {
+            val episode = episodes.optJSONObject(i) ?: continue
+            val date = runCatching { LocalDate.parse(episode.optString("airdate")) }.getOrNull() ?: continue
+            val days = ChronoUnit.DAYS.between(today, date)
+            if (days !in -1L..7L) continue
+            val season = episode.optInt("season")
+            val number = episode.optInt("number")
+            val episodeName = episode.optString("name").ifBlank { "Novo episódio" }
+            val eventType = if (days <= 0L) "lancado" else "previsto"
+            val key = "tvmaze_${showId}_${season}_${number}_${date}_${eventType}"
+            val message = if (days <= 0L) {
+                "$episodeName — temporada $season, episódio $number já foi lançado."
+            } else {
+                "$episodeName — temporada $season, episódio $number em $date."
+            }
+            notifyOnce(key, name, message)
+        }
+    }
+
+    private fun checkMovie(name: String, movieId: Int, apiKey: String, today: LocalDate) {
+        val keyParam = URLEncoder.encode(apiKey, "UTF-8")
+        val movie = JSONObject(getJson("https://api.themoviedb.org/3/movie/$movieId?api_key=$keyParam&language=pt-BR"))
+        val date = runCatching { LocalDate.parse(movie.optString("release_date")) }.getOrNull() ?: return
+        val days = ChronoUnit.DAYS.between(today, date)
+        if (days !in -1L..7L) return
+        val eventType = if (days <= 0L) "lancado" else "previsto"
+        val key = "tmdb_${movieId}_${date}_${eventType}"
+        val movieName = movie.optString("title").ifBlank { name }
+        val message = if (days <= 0L) "A estreia de $movieName está prevista para hoje ou já ocorreu."
+            else "Estreia prevista para $date."
+        notifyOnce(key, name, message)
+    }
+
+    private fun getJson(url: String): String {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.connectTimeout = 12000
+        connection.readTimeout = 12000
+        connection.requestMethod = "GET"
+        return try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Catálogo indisponível: HTTP $code")
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun notifyOnce(key: String, title: String, message: String) {
+        val prefs = applicationContext.getSharedPreferences("tella_notifications", Context.MODE_PRIVATE)
+        if (prefs.getBoolean(key, false)) return
+        val notification = NotificationCompat.Builder(applicationContext, RELEASE_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+        NotificationManagerCompat.from(applicationContext).notify(key.hashCode(), notification)
+        prefs.edit().putBoolean(key, true).apply()
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < 26) return
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (manager.getNotificationChannel(RELEASE_CHANNEL_ID) == null) {
+            manager.createNotificationChannel(NotificationChannel(
+                RELEASE_CHANNEL_ID, "Estreias e novos episódios", NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Avisos de estreias e episódios da sua biblioteca pessoal"
+            })
+        }
+    }
+}
