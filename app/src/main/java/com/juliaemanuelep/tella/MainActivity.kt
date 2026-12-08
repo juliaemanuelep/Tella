@@ -189,7 +189,7 @@ private fun TellaApp() {
             onDismissRequest = { showSettings = false }, containerColor = Panel,
             title = { Text("Configurações", color = Txt, fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("SUA CONTA", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     SettingsRow("Nome e avatar", "Editar")
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
