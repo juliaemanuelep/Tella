@@ -133,12 +133,15 @@ private fun TellaApp() {
                     val json = document.getString("backupJson")
                     if (!json.isNullOrBlank()) {
                         try {
-                            val restored = parseBackupJson(json)
+                            val cloudTitles = parseBackupJson(json)
+                            val merged = mergeTitleLibraries(titles.toList(), cloudTitles)
                             titles.clear()
-                            titles.addAll(restored)
-                            syncStatus = "Biblioteca sincronizada (" + restored.size + " títulos)."
+                            titles.addAll(merged)
+                            syncStatus = "Biblioteca sincronizada: " + merged.size + " títulos. Progresso combinado."
                         } catch (_: Exception) {
                             syncStatus = "Backup na nuvem inválido. Os dados locais foram preservados."
+                            syncReady = false
+                            return@addOnSuccessListener
                         }
                     } else {
                         syncStatus = "Documento na nuvem sem biblioteca. Mantidos os dados locais."
@@ -164,7 +167,6 @@ private fun TellaApp() {
                 val credential = GoogleAuthProvider.getCredential(account.idToken, null)
                 auth.signInWithCredential(credential).addOnSuccessListener { resultAuth ->
                     firebaseUser = resultAuth.user
-                    resultAuth.user?.uid?.let { loadCloudLibrary(it) }
                 }.addOnFailureListener { syncStatus = "Falha no login: " + it.localizedMessage }
             } catch (_: Exception) {
                 syncStatus = "Login Google cancelado ou não concluído."
