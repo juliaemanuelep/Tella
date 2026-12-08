@@ -41,6 +41,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.FirebaseFirestore
 
 private val Bg = Color(0xFF090C12)
 private val Panel = Color(0xFF111722)
@@ -114,6 +120,78 @@ private fun TellaApp() {
     var newYear by remember { mutableStateOf("") }
     var pendingBackupImport by remember { mutableStateOf<List<TellaTitle>?>(null) }
     var backupMessage by remember { mutableStateOf<String?>(null) }
+    var firebaseUser by remember { mutableStateOf(FirebaseAuth.getInstance().currentUser) }
+    var syncStatus by remember { mutableStateOf("Entre com Google para ativar a sincronização.") }
+    var syncReady by remember { mutableStateOf(false) }
+    val auth = remember { FirebaseAuth.getInstance() }
+    val firestore = remember { FirebaseFirestore.getInstance() }
+
+    fun loadCloudLibrary(uid: String) {
+        syncReady = false
+        syncStatus = "Verificando biblioteca na nuvem..."
+        firestore.collection("users").document(uid).collection("library").document("current")
+            .get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    val json = document.getString("backupJson")
+                    if (!json.isNullOrBlank()) {
+                        try {
+                            val restored = parseBackupJson(json)
+                            titles.clear()
+                            titles.addAll(restored)
+                            syncStatus = "Biblioteca sincronizada (" + restored.size + " títulos)."
+                        } catch (_: Exception) {
+                            syncStatus = "Backup na nuvem inválido. Os dados locais foram preservados."
+                        }
+                    } else {
+                        syncStatus = "Documento na nuvem sem biblioteca. Mantidos os dados locais."
+                    }
+                } else {
+                    firestore.collection("users").document(uid).collection("library").document("current")
+                        .set(mapOf("backupJson" to createBackupJson(titles.toList()), "updatedAt" to System.currentTimeMillis()))
+                        .addOnSuccessListener { syncStatus = "Biblioteca enviada para a nuvem." }
+                        .addOnFailureListener { syncStatus = "Falha ao enviar biblioteca: " + it.localizedMessage }
+                }
+                syncReady = true
+            }
+            .addOnFailureListener {
+                syncStatus = "Não foi possível acessar a nuvem: " + it.localizedMessage
+                syncReady = false
+            }
+    }
+
+    val googleSignInLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            try {
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data).getResult(ApiException::class.java)
+                val credential = GoogleAuthProvider.getCredential(account.idToken, null)
+                auth.signInWithCredential(credential).addOnSuccessListener { resultAuth ->
+                    firebaseUser = resultAuth.user
+                    resultAuth.user?.uid?.let { loadCloudLibrary(it) }
+                }.addOnFailureListener { syncStatus = "Falha no login: " + it.localizedMessage }
+            } catch (_: Exception) {
+                syncStatus = "Login Google cancelado ou não concluído."
+            }
+        } else {
+            syncStatus = "Login Google cancelado."
+        }
+    }
+
+    LaunchedEffect(firebaseUser?.uid) {
+        val uid = firebaseUser?.uid
+        if (uid != null) loadCloudLibrary(uid)
+        else { syncReady = false; syncStatus = "Entre com Google para ativar a sincronização." }
+    }
+
+    LaunchedEffect(firebaseUser?.uid, syncReady) {
+        val uid = firebaseUser?.uid ?: return@LaunchedEffect
+        if (!syncReady) return@LaunchedEffect
+        snapshotFlow { titles.toList() }.collect { currentTitles ->
+            firestore.collection("users").document(uid).collection("library").document("current")
+                .set(mapOf("backupJson" to createBackupJson(currentTitles), "updatedAt" to System.currentTimeMillis()))
+                .addOnFailureListener { syncStatus = "Erro ao sincronizar. Os dados locais continuam salvos." }
+        }
+    }
 
     val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
@@ -220,7 +298,27 @@ private fun TellaApp() {
             text = {
                 Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("SUA CONTA", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    SettingsRow("Nome e avatar", "Editar")
+                    if (firebaseUser == null) {
+                        Text("Entre com sua conta Google para manter sua biblioteca sincronizada entre dispositivos.", color = Muted, fontSize = 11.sp)
+                        OutlinedButton(onClick = {
+                            val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                                .requestIdToken(context.getString(R.string.default_web_client_id))
+                                .requestEmail()
+                                .build()
+                            googleSignInLauncher.launch(GoogleSignIn.getClient(context, options).signInIntent)
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Entrar com Google", color = Blue)
+                        }
+                    } else {
+                        Text(firebaseUser?.displayName ?: firebaseUser?.email ?: "Conta Google conectada", color = Txt, fontSize = 13.sp)
+                        Text(syncStatus, color = Muted, fontSize = 11.sp)
+                        OutlinedButton(onClick = {
+                            auth.signOut()
+                            GoogleSignIn.getClient(context, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
+                            firebaseUser = null
+                            syncReady = false
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Sair da conta", color = Blue) }
+                    }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
