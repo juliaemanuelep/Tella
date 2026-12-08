@@ -1,4 +1,5 @@
 name: Android Debug APK
+run-name: TELLA Android build
 
 on:
   push:
