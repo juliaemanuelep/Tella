@@ -72,7 +72,7 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 </section>
 <section id="movies" class="page">
 <div class="eyebrow">SUA BIBLIOTECA</div><div class="h1">Filmes</div>
-<div class="tabs"><button class="tab active" data-movie="watchlist">WATCHLIST</button><button class="tab" data-movie="watched">WATCHED</button><button class="tab" data-movie="favorites">FAVORITES</button></div>
+<div class="tabs"><button class="tab active" data-movie="watchlist">WATCHLIST</button><button class="tab" data-movie="watched">WATCHED</button></div>
 <div id="watchlist" class="moviepane"><div class="section-head"><h3>PARA ASSISTIR</h3><span class="count">3 filmes</span></div><div class="movie-grid">
 <div class="movie-card"><div class="poster p4">DUNE<br>PART TWO</div><div class="movie-title">Duna: Parte Dois</div><div class="movie-meta">2024 · Ficção</div></div>
 <div class="movie-card"><div class="poster p5">POOR<br>THINGS</div><div class="movie-title">Pobres Criaturas</div><div class="movie-meta">2023 · Drama</div></div>
@@ -80,7 +80,7 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <div id="watched" class="moviepane hidden"><div class="section-head"><h3>JÁ ASSISTIDOS</h3><span class="count">2 filmes</span></div><div class="movie-grid">
 <div class="movie-card"><div class="poster p1">INTER<br>STELLAR</div><div class="movie-title">Interestelar</div><div class="movie-meta">★★★★★ · 9/10</div></div>
 <div class="movie-card"><div class="poster p3">AFTER<br>SUN</div><div class="movie-title">Aftersun</div><div class="movie-meta">★★★★☆ · 8/10</div></div></div></div>
-<div id="favorites" class="moviepane hidden"><div class="section-head"><h3>SEUS FAVORITOS</h3></div><div class="movie-grid"><div class="movie-card"><div class="poster p1">INTER<br>STELLAR</div><div class="movie-title">Interestelar</div><div class="movie-meta">Favorito · 9/10</div></div></div></div>
+</div>
 </section>
 <section id="discover" class="page">
 <div class="eyebrow">EXPLORE</div><div class="h1">Descobrir</div>
@@ -101,6 +101,16 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <div class="stat"><b id="statEpisodes">0</b><span>EPISÓDIOS ASSISTIDOS</span></div>
 <div class="stat"><b id="statMovies">0</b><span>FILMES ASSISTIDOS</span></div>
 <div class="stat"><b id="statHours">0h</b><span>HORAS ASSISTIDAS</span></div></div>
+
+<div class="panel" id="profileFavorites">
+  <div class="section-head" style="margin-top:0"><h3>MEUS FAVORITOS</h3><span class="count" id="favoriteCount">0 títulos</span></div>
+  <div class="movie-grid" id="favoriteGrid"></div>
+</div>
+<div class="panel" id="customListsPanel">
+  <div class="section-head" style="margin-top:0"><h3>MINHAS LISTAS</h3><button class="small-btn" id="createList">＋ Criar lista</button></div>
+  <div id="customLists"><div class="empty-state">Crie listas personalizadas para organizar seus títulos.</div></div>
+  <div id="customListDetail" class="hidden"></div>
+</div>
 <div id="moreStats" class="panel hidden"><h3>SEU HISTÓRICO</h3><div class="sub">Atividade neste ano</div><p>Seu mês mais ativo: Outubro</p><p>Gênero mais assistido: Drama</p><p>Média das avaliações: 8,6/10</p><div class="bar"><i style="width:72%"></i></div></div>
 <div class="panel"><h3>MY COLLECTION</h3><div class="movie-grid"><div class="movie-card"><div class="poster p1">DARK</div><div class="movie-title">Dark</div></div><div class="movie-card"><div class="poster p2">THE BEAR</div><div class="movie-title">The Bear</div></div><div class="movie-card"><div class="poster p6">DUNE</div><div class="movie-title">Duna</div></div></div></div>
 <div class="panel"><h3>MY BADGES</h3><div class="chips"><span class="chip">Primeira série</span><span class="chip">50 episódios</span><span class="chip">Cinéfila</span></div></div>
@@ -156,7 +166,7 @@ movies:[
 {id:'m3',type:'movie',name:'Vidas Passadas',year:2023,genre:'Romance',status:'planned',minutes:105},
 {id:'m4',type:'movie',favorite:true,name:'Interestelar',year:2014,genre:'Ficção',status:'completed',rating:5,minutes:169},
 {id:'m5',type:'movie',name:'Aftersun',year:2022,genre:'Drama',status:'completed',rating:4,minutes:102}],
-profile:{name:'Meu perfil',handle:'@meuperfil',avatarText:'J',avatarImage:''},history:[]};
+profile:{name:'Meu perfil',handle:'@meuperfil',avatarText:'J',avatarImage:''},lists:[],history:[]};
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||seed}catch(e){data=seed}
 let rating=0,editingId=null;
 const $=id=>document.getElementById(id), all=()=>[...data.series,...data.movies];
@@ -173,13 +183,20 @@ $('watchCount').textContent=watching.length+' séries';$('startedCount').textCon
 $('startedRows').innerHTML=planned.map(x=>'<div class="series-row">'+poster(x)+'<div class="info"><div class="name">'+esc(x.name)+'</div><div class="episode">'+(x.year||'')+'</div><div class="ep-title">Ainda não comecei</div></div><button class="check" data-start="'+x.id+'">＋</button></div>').join('')||'<div class="empty-state">Nenhuma série nesta lista.</div>';
 let extra=$('seriesExtra');if(!extra){extra=document.createElement('div');extra.id='seriesExtra';$('watch').appendChild(extra)}
 extra.innerHTML=['paused','completed','dropped'].map(st=>{let a=data.series.filter(x=>x.status===st);return a.length?'<button class="accordion" data-acc="'+st+'">'+label(st)+' · '+a.length+'　⌄</button><div class="hidden" data-acc-content="'+st+'">'+a.map(seriesRow).join('')+'</div>':''}).join('');
-[['watchlist','planned'],['watched','completed'],['favorites','favorite']].forEach(([id,st])=>{let arr=st==='favorite'?data.movies.filter(x=>x.favorite):data.movies.filter(x=>x.status===st);let grid=$(id).querySelector('.movie-grid');if(grid)grid.innerHTML=arr.map(movieCard).join('')||'<div class="empty-state">Nenhum filme nesta seção.</div>'});
+[['watchlist','planned'],['watched','completed']].forEach(([id,st])=>{let arr=st==='favorite'?data.movies.filter(x=>x.favorite):data.movies.filter(x=>x.status===st);let grid=$(id).querySelector('.movie-grid');if(grid)grid.innerHTML=arr.map(movieCard).join('')||'<div class="empty-state">Nenhum filme nesta seção.</div>'});
 $('statSeries').textContent=watching.length;$('statCompleted').textContent=data.series.filter(x=>x.status==='completed').length;
 $('statEpisodes').textContent=data.series.reduce((n,x)=>n+(x.watched||0),0);$('statMovies').textContent=data.movies.filter(x=>x.status==='completed').length;
 let minutes=data.series.reduce((n,x)=>n+(x.watched||0)*(x.minutes||45),0)+data.movies.filter(x=>x.status==='completed').reduce((n,x)=>n+(x.minutes||0),0);
 $('statHours').textContent=Math.round(minutes/60)+'h';
 $('profileName').textContent=data.profile.name;$('profileHandle').textContent=data.profile.handle+' · Sua coleção pessoal';
 document.querySelector('.avatar').textContent=data.profile.avatarText||'J';document.querySelector('.profile-avatar').textContent=data.profile.avatarText||'J';
+
+const favorites=data.movies.filter(x=>x.favorite);
+$('favoriteCount').textContent=favorites.length+' títulos';
+$('favoriteGrid').innerHTML=favorites.map(movieCard).join('')||'<div class="empty-state">Seus filmes favoritos aparecerão aqui.</div>';
+if(!Array.isArray(data.lists))data.lists=[];
+$('customLists').innerHTML=data.lists.length?data.lists.map((l,i)=>'<button class="accordion" data-list-open="'+i+'"><span>'+esc(l.name)+' <small> · '+(l.items||[]).length+' títulos</small></span><span>›</span></button>').join(''):'<div class="empty-state">Você ainda não criou listas personalizadas.</div>';
+
 save();renderHistory();
 }
 function renderHistory(){let box=$('historyPanel');if(!box){box=document.createElement('div');box.id='historyPanel';box.className='panel';box.innerHTML='<h3>HISTÓRICO RECENTE</h3><div id="historyRows"></div>';$('profile').insertBefore(box,$('moreStats'))}
@@ -190,7 +207,42 @@ function closeDetail(){$('detailBackdrop').classList.remove('open')}
 function detail(id){let x=all().find(a=>a.id===id);if(!x)return;$('detailTitle').textContent=x.name;$('detailContent').innerHTML='<p class="sub">'+esc(x.year||'')+' · '+esc(x.genre||'')+'</p><p>'+esc(x.synopsis||'Sinopse não cadastrada.')+'</p><p><span class="badge-status">'+label(x.status)+'</span></p>'+(x.type==='series'?'<div class="panel"><h3>PROGRESSO</h3>Temporada '+x.season+' · Episódio '+x.episode+'<p>'+x.watched+' episódios assistidos · '+x.pending+' pendentes</p><button class="primary-btn" id="detailNext">Marcar episódio como assistido</button></div>':'<div class="panel"><h3>SUA AVALIAÇÃO</h3>'+'★'.repeat(x.rating||0)+'☆'.repeat(5-(x.rating||0))+'</div>')+'<div class="action-row"><button class="small-btn" id="detailEdit">Editar</button><button class="small-btn" id="detailDelete">Excluir</button></div>';
 $('detailBackdrop').classList.add('open');$('detailEdit').onclick=()=>{closeDetail();openModal(x.type,x)};$('detailDelete').onclick=()=>{if(confirm('Excluir '+x.name+'?')){data.series=data.series.filter(a=>a.id!==id);data.movies=data.movies.filter(a=>a.id!==id);closeDetail();render()}};if($('detailNext'))$('detailNext').onclick=()=>{advance(x);detail(id)}}
 function advance(x){x.watched=(x.watched||0)+1;x.history=x.history||[];let date=new Date().toISOString();x.history.push(date);if(x.pending>0)x.pending--;if(x.pending===0&&confirm('Você chegou ao fim dos episódios cadastrados. Marcar como concluída?'))x.status='completed';else x.episode++;data.history.push({title:x.name,detail:'T'+x.season+' · E'+(x.episode-1),date});render()}
+
+function showCustomList(index){
+ const list=data.lists[index];if(!list)return;
+ const items=(list.items||[]).map(id=>all().find(x=>x.id===id)).filter(Boolean);
+ $('customListDetail').classList.remove('hidden');
+ $('customListDetail').innerHTML='<div class="section-head"><h3>'+esc(list.name)+'</h3><button class="small-btn" id="closeCustomList">Fechar</button></div><div class="action-row"><button class="small-btn" data-list-add="'+index+'">＋ Adicionar título</button><button class="small-btn" id="deleteCustomList">Excluir lista</button></div>'+(items.length?'<div class="movie-grid">'+items.map(movieCard).join('')+'</div>':'<div class="empty-state">Esta lista está vazia. Adicione séries ou filmes.</div>');
+ $('closeCustomList').onclick=()=>$('customListDetail').classList.add('hidden');
+ $('deleteCustomList').onclick=()=>{if(confirm('Excluir a lista "'+list.name+'"?')){data.lists.splice(index,1);$('customListDetail').classList.add('hidden');render()}};
+}
+function addToCustomList(index){
+ const list=data.lists[index];if(!list)return;
+ const available=all();if(!available.length){alert('Adicione títulos à sua biblioteca primeiro.');return}
+ const choices=available.map((x,i)=>(i+1)+'. '+x.name+' ('+(x.type==='series'?'Série':'Filme')+')').join('\n');
+ const answer=prompt('Digite o número do título que deseja adicionar:\n'+choices);
+ if(answer===null)return;
+ const chosen=available[Number(answer)-1];if(!chosen){alert('Número inválido.');return}
+ if(!Array.isArray(list.items))list.items=[];
+ if(!list.items.includes(chosen.id))list.items.push(chosen.id);
+ render();showCustomList(index);
+}
+$('createList').onclick=()=>{
+ const name=prompt('Qual será o nome da sua lista?');if(!name||!name.trim())return;
+ if(!Array.isArray(data.lists))data.lists=[];
+ data.lists.push({id:'list'+Date.now(),name:name.trim(),items:[]});render();
+};
+
 document.addEventListener('click',e=>{
+
+let listOpen=e.target.closest('[data-list-open]');
+if(listOpen){showCustomList(Number(listOpen.dataset.listOpen));return}
+let listAdd=e.target.closest('[data-list-add]');
+if(listAdd){addToCustomList(Number(listAdd.dataset.listAdd));return}
+let listRemove=e.target.closest('[data-list-remove]');
+if(listRemove){let li=Number(listRemove.dataset.listRemove),id=listRemove.dataset.id;data.lists[li].items=data.lists[li].items.filter(v=>v!==id);render();showCustomList(li);return}
+let fav=e.target.closest('[data-favorite-toggle]');
+if(fav){let x=all().find(v=>v.id===fav.dataset.favoriteToggle);if(x){x.favorite=!x.favorite;render();detail(x.id)}return}
 let a=e.target.closest('[data-add]');if(a){openModal(a.dataset.add==='movie'?'movie':'series');return}
 let n=e.target.closest('[data-next]');if(n){let x=data.series.find(x=>x.id===n.dataset.next);if(x)advance(x);return}
 let st=e.target.closest('[data-start]');if(st){let x=data.series.find(x=>x.id===st.dataset.start);if(x){x.status='watching';render()}return}
