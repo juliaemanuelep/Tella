@@ -59,6 +59,7 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
             .getString("titles", null) ?: return@withContext Result.success()
         val titles = try { JSONArray(stored) } catch (_: Exception) { return@withContext Result.success() }
         val today = LocalDate.now()
+        val settings = applicationContext.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
         val apiKey = settings.getString("tmdb_api_key", "").orEmpty()
 
         try {
