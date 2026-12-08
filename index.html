@@ -42,6 +42,15 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 .settings-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #263346;font-size:13px}
 .empty-state{padding:22px 10px;text-align:center;color:var(--muted);font-size:13px}
 
+
+.settings-overlay{position:fixed;inset:0;z-index:50;background:#050914eF;display:none;align-items:flex-end;justify-content:center;padding:14px}
+.settings-overlay.open{display:flex}
+.settings-sheet{width:min(620px,100%);max-height:88vh;overflow-y:auto;background:#0d1420;border:1px solid #2a394d;border-radius:18px;padding:20px;box-shadow:0 18px 60px #0009}
+.settings-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.settings-heading h2{font-size:24px;margin:4px 0 0}
+.settings-sheet .panel{margin:0}
+.avatar{cursor:pointer;user-select:none}
+
 </style>
 </head>
 <body>
@@ -114,7 +123,18 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <div id="moreStats" class="panel hidden"><h3>SEU HISTÓRICO</h3><div class="sub">Atividade neste ano</div><p>Seu mês mais ativo: Outubro</p><p>Gênero mais assistido: Drama</p><p>Média das avaliações: 8,6/10</p><div class="bar"><i style="width:72%"></i></div></div>
 <div class="panel"><h3>MY COLLECTION</h3><div class="movie-grid"><div class="movie-card"><div class="poster p1">DARK</div><div class="movie-title">Dark</div></div><div class="movie-card"><div class="poster p2">THE BEAR</div><div class="movie-title">The Bear</div></div><div class="movie-card"><div class="poster p6">DUNE</div><div class="movie-title">Duna</div></div></div></div>
 <div class="panel"><h3>MY BADGES</h3><div class="chips"><span class="chip">Primeira série</span><span class="chip">50 episódios</span><span class="chip">Cinéfila</span></div></div>
-<div class="panel"><h3>CONFIGURAÇÕES</h3>
+
+</section>
+
+</main>
+
+<div class="settings-overlay" id="settingsOverlay" aria-hidden="true">
+  <div class="settings-sheet">
+    <div class="settings-heading">
+      <div><div class="eyebrow">SUA CONTA</div><h2>Configurações</h2></div>
+      <button class="small-btn" id="closeSettings" type="button">Fechar</button>
+    </div>
+    <div class="panel"><h3>CONFIGURAÇÕES</h3>
 <div class="settings-line"><span>Nome e avatar</span><button class="small-btn" id="editProfile">Editar</button></div>
 <div class="settings-line"><span>Lembretes</span><input type="checkbox" id="reminders"></div>
 <div class="settings-line"><span>Aparência</span><span class="sub">Tema escuro</span></div>
@@ -122,9 +142,9 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <div class="settings-line"><span>Backup / exportar</span><button class="small-btn" id="exportData">Exportar JSON</button></div>
 <div class="settings-line"><span>Importar backup</span><button class="small-btn" id="importData">Importar JSON</button></div>
 <input type="file" id="importFile" accept="application/json" class="hidden"></div>
-</section>
+  </div>
+</div>
 
-</main>
 <nav class="bottom">
 <button class="nav active" data-page="series"><span class="ico">▤</span>Séries</button>
 <button class="nav" data-page="movies"><span class="ico">▣</span>Filmes</button>
@@ -170,6 +190,17 @@ profile:{name:'Meu perfil',handle:'@meuperfil',avatarText:'J',avatarImage:''},li
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||seed}catch(e){data=seed}
 let rating=0,editingId=null;
 const $=id=>document.getElementById(id), all=()=>[...data.series,...data.movies];
+
+const openSettings=()=>{$('settingsOverlay').classList.add('open');$('settingsOverlay').setAttribute('aria-hidden','false')};
+const closeSettings=()=>{$('settingsOverlay').classList.remove('open');$('settingsOverlay').setAttribute('aria-hidden','true')};
+document.querySelector('.avatar').setAttribute('role','button');
+document.querySelector('.avatar').setAttribute('tabindex','0');
+document.querySelector('.avatar').setAttribute('aria-label','Abrir configurações');
+document.querySelector('.avatar').addEventListener('click',openSettings);
+document.querySelector('.avatar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSettings()}});
+$('closeSettings').addEventListener('click',closeSettings);
+$('settingsOverlay').addEventListener('click',e=>{if(e.target===$('settingsOverlay'))closeSettings()});
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=s=>({watching:'Em acompanhamento',planned:'Quero assistir',paused:'Pausada',completed:'Concluída',dropped:'Abandonada'}[s]||s);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Armazenamento cheio. Use uma imagem menor para a capa.')}}
