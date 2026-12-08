@@ -134,7 +134,8 @@ private fun TellaApp() {
                     if (!json.isNullOrBlank()) {
                         try {
                             val cloudTitles = parseBackupJson(json)
-                            val merged = mergeTitleLibraries(titles.toList(), cloudTitles)
+                            val localTitles = titles.toList().let { if (it == defaultTitles()) emptyList() else it }
+                            val merged = mergeTitleLibraries(localTitles, cloudTitles)
                             titles.clear()
                             titles.addAll(merged)
                             syncStatus = "Biblioteca sincronizada: " + merged.size + " títulos. Progresso combinado."
