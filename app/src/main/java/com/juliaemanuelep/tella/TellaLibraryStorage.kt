@@ -77,3 +77,64 @@ internal fun defaultTitles() = listOf(
     TellaTitle(10, "Aftersun", 2022, "Drama", "movie", "completed", rating = 4)
 )
 
+
+
+// Combina bibliotecas locais e da nuvem sem descartar títulos exclusivos.
+// Para títulos repetidos, mantém o registro com progresso mais avançado.
+internal fun mergeTitleLibraries(local: List<TellaTitle>, cloud: List<TellaTitle>): List<TellaTitle> {
+    fun identity(title: TellaTitle): String {
+        return if (title.catalogId > 0 && title.catalogSource.isNotBlank()) {
+            "${title.type}:catalog:${title.catalogSource.lowercase()}:${title.catalogId}"
+        } else {
+            "${title.type}:name:${title.name.trim().lowercase().replace(Regex("\\s+"), " ")}:${title.year}"
+        }
+    }
+
+    fun progressCompare(a: TellaTitle, b: TellaTitle): Int {
+        val watched = a.watched.compareTo(b.watched)
+        if (watched != 0) return watched
+        val season = a.season.compareTo(b.season)
+        if (season != 0) return season
+        return a.episode.compareTo(b.episode)
+    }
+
+    val mergedByIdentity = linkedMapOf<String, TellaTitle>()
+    (local + cloud).forEach { incoming ->
+        val key = identity(incoming)
+        val existing = mergedByIdentity[key]
+        if (existing == null) {
+            mergedByIdentity[key] = incoming
+        } else {
+            val progress = if (progressCompare(incoming, existing) > 0) incoming else existing
+            val completedStatus = if (existing.status == "completed" || incoming.status == "completed") {
+                "completed"
+            } else {
+                progress.status
+            }
+            mergedByIdentity[key] = progress.copy(
+                id = existing.id,
+                name = existing.name.ifBlank { incoming.name },
+                year = if (existing.year > 0) existing.year else incoming.year,
+                genre = existing.genre.ifBlank { incoming.genre },
+                status = completedStatus,
+                pending = progress.pending,
+                watched = maxOf(existing.watched, incoming.watched),
+                rating = maxOf(existing.rating, incoming.rating),
+                posterUrl = existing.posterUrl.ifBlank { incoming.posterUrl },
+                summary = existing.summary.ifBlank { incoming.summary },
+                catalogId = if (existing.catalogId > 0) existing.catalogId else incoming.catalogId,
+                catalogSource = existing.catalogSource.ifBlank { incoming.catalogSource }
+            )
+        }
+    }
+
+    val usedIds = mutableSetOf<Int>()
+    var nextId = (mergedByIdentity.values.maxOfOrNull { it.id } ?: 0) + 1
+    return mergedByIdentity.values.map { title ->
+        if (usedIds.add(title.id)) title
+        else {
+            while (!usedIds.add(nextId)) nextId++
+            title.copy(id = nextId++)
+        }
+    }
+}
