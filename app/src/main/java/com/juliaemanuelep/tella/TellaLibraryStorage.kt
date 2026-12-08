@@ -30,7 +30,10 @@ internal fun loadTitles(context: Context): List<TellaTitle> {
                     posterUrl = item.optString("posterUrl"),
                     summary = item.optString("summary"),
                     catalogId = item.optInt("catalogId"),
-                    catalogSource = item.optString("catalogSource")
+                    catalogSource = item.optString("catalogSource"),
+                    reminderEnabled = item.optBoolean("reminderEnabled", false),
+                    reminderAtMillis = item.optLong("reminderAtMillis", 0L),
+                    reminderLeadMinutes = item.optInt("reminderLeadMinutes", 0).coerceIn(0, 10080)
                 ))
             }
         }
@@ -58,6 +61,9 @@ internal fun saveTitles(context: Context, titles: List<TellaTitle>) {
             put("summary", title.summary)
             put("catalogId", title.catalogId)
             put("catalogSource", title.catalogSource)
+            put("reminderEnabled", title.reminderEnabled)
+            put("reminderAtMillis", title.reminderAtMillis)
+            put("reminderLeadMinutes", title.reminderLeadMinutes)
         })
     }
     context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
