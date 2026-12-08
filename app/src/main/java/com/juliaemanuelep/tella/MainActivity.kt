@@ -83,6 +83,10 @@ private fun TellaApp() {
         snapshotFlow { titles.toList() }.collect { saveTitles(context, it) }
     }
     var page by remember { mutableStateOf("series") }
+    var releaseInfo by remember { mutableStateOf(loadReleaseInfo(context)) }
+    LaunchedEffect(page) {
+        if (page == "series") releaseInfo = loadReleaseInfo(context)
+    }
     var seriesTab by remember { mutableStateOf("watching") }
     var movieTab by remember { mutableStateOf("planned") }
     var search by remember { mutableStateOf("") }
@@ -223,7 +227,7 @@ private fun TellaApp() {
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp, vertical = 18.dp)) {
                         when (page) {
-                            "series" -> SeriesScreen(titles, seriesTab, { seriesTab = it }, { selected = it }, { id ->
+                            "series" -> SeriesScreen(titles, seriesTab, releaseInfo, { seriesTab = it }, { selected = it }, { id ->
                                 val index = titles.indexOfFirst { it.id == id }
                                 if (index >= 0) {
                                     val old = titles[index]
@@ -397,6 +401,10 @@ private fun TellaApp() {
                     Text(if (item.type == "series") "Temporada " + item.season + " · Episódio " + item.episode else "Filme", color = Txt)
                     Text("Status: " + statusText(item.status), color = Blue)
                     if (item.type == "series") Text(item.pending.toString() + " episódios pendentes", color = Muted)
+                    if (item.type == "series") releaseInfo[item.catalogId]?.let { info ->
+                        releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 12.sp) }
+                        if (info.episodeName.isNotBlank()) Text("Próximo episódio: " + info.episodeName, color = Muted, fontSize = 11.sp)
+                    }
                     if (item.rating > 0) Text("Avaliação: " + "★".repeat(item.rating), color = Color(0xFFF5C45B))
                     if (item.summary.isNotBlank()) Text(item.summary, color = Muted, fontSize = 12.sp)
                     TextButton(onClick = {
@@ -598,7 +606,7 @@ private fun SectionHeader(title: String, count: String = "") {
 }
 
 @Composable
-private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, onTab: (String) -> Unit,
+private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, releaseInfo: Map<Int, TellaReleaseInfo>, onTab: (String) -> Unit,
     onOpen: (TellaTitle) -> Unit, onEpisode: (Int) -> Unit, onAdd: () -> Unit) {
     PageTitle("Séries")
     TabRowTella(listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING"), tab, onTab)
@@ -606,14 +614,14 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, onT
         val watching = titles.filter { it.type == "series" && it.status == "watching" }
         SectionHeader("EM ACOMPANHAMENTO", watching.size.toString() + " séries")
         if (watching.isEmpty()) EmptyState("Nenhuma série em acompanhamento.")
-        watching.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }) }
+        watching.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }, releaseInfo[item.catalogId]) }
         val planned = titles.filter { it.type == "series" && it.status == "planned" }
         SectionHeader("AINDA NÃO COMECEI", planned.size.toString() + " séries")
         planned.forEach { item ->
             SeriesRow(item, { onOpen(item) }, {
                 val index = titles.indexOfFirst { it.id == item.id }
                 if (index >= 0) titles[index] = item.copy(status = "watching")
-            })
+            }, releaseInfo[item.catalogId])
         }
     } else {
         SectionHeader("UPCOMING EPISODES", "Próximos lançamentos")
@@ -628,7 +636,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, onT
 }
 
 @Composable
-private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit) {
+private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit, releaseInfo: TellaReleaseInfo? = null) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Poster(item.name, Modifier.size(width = 58.dp, height = 78.dp), item.posterUrl)
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
@@ -636,6 +644,7 @@ private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit
             Text("T" + item.season + " · E" + item.episode, color = Color(0xFFC4CEDB), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
             Text(item.genre, color = Muted, fontSize = 11.sp)
             Text(item.pending.toString() + " episódios pendentes", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+            releaseInfo?.let { info -> releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)) } }
             Text(statusText(item.status), color = Color(0xFFA9CFFF), fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
         }
         Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF10243B)).border(1.dp, Color(0xFF34506F), CircleShape).clickable(onClick = onAction),
