@@ -48,7 +48,7 @@ private data class TellaTitle(
     val id: Int, val name: String, val year: Int, val genre: String,
     val type: String, val status: String, val season: Int = 1,
     val episode: Int = 1, val pending: Int = 0, val watched: Int = 0,
-    val rating: Int = 0, val posterUrl: String = "", val summary: String = "", val catalogId: Int = 0
+    val rating: Int = 0, val posterUrl: String = "", val summary: String = "", val catalogId: Int = 0, val catalogSource: String = ""
 )
 
 class MainActivity : ComponentActivity() {
@@ -75,6 +75,8 @@ private fun TellaApp() {
     var search by remember { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var tmdbApiKey by remember { mutableStateOf(context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).getString("tmdb_api_key", "") ?: "") }
+    var apiKeyDraft by remember { mutableStateOf(tmdbApiKey) }
     var selected by remember { mutableStateOf<TellaTitle?>(null) }
     var statDetail by remember { mutableStateOf<String?>(null) }
     var editTarget by remember { mutableStateOf<TellaTitle?>(null) }
@@ -103,7 +105,7 @@ private fun TellaApp() {
             Box(Modifier.fillMaxSize().background(Bg).padding(padding), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
-                    Header { showSettings = true }
+                    Header { apiKeyDraft = tmdbApiKey; showSettings = true }
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp, vertical = 18.dp)) {
                         when (page) {
@@ -115,18 +117,20 @@ private fun TellaApp() {
                                 }
                             }) { showAdd = true }
                             "movies" -> MoviesScreen(titles, movieTab, { movieTab = it }, { selected = it }) { showAdd = true }
-                            "discover" -> DiscoverScreen(titles, search, { search = it }, { selected = it }, { showAdd = true }) { result ->
-                                if (titles.none { it.catalogId != 0 && it.catalogId == result.id }) {
+                            "discover" -> DiscoverScreen(titles, search, { search = it }, tmdbApiKey, { selected = it }, { showAdd = true }) { result ->
+                                val alreadyExists = titles.any { it.catalogId == result.id && it.catalogSource == result.source } ||
+                                    (result.source == "tvmaze" && titles.any { it.type == "series" && it.catalogId == result.id && it.catalogSource.isBlank() })
+                                if (!alreadyExists) {
                                     titles.add(TellaTitle(
                                         id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
                                         name = result.name, year = result.year, genre = result.genres,
-                                        type = "series", status = "planned", posterUrl = result.posterUrl,
-                                        summary = result.summary, catalogId = result.id
+                                        type = result.type, status = "planned", posterUrl = result.posterUrl,
+                                        summary = result.summary, catalogId = result.id, catalogSource = result.source
                                     ))
                                 }
-                                page = "series"
+                                page = if (result.type == "series") "series" else "movies"
                             }
-                            else -> ProfileScreen(titles, { statDetail = it }, { showSettings = true }, { selected = it })
+                            else -> ProfileScreen(titles, { statDetail = it }, { apiKeyDraft = tmdbApiKey; showSettings = true }, { selected = it })
                         }
                         Spacer(Modifier.height(24.dp))
                     }
@@ -176,9 +180,17 @@ private fun TellaApp() {
                     SettingsRow("Aparência", "Tema escuro")
                     SettingsRow("Privacidade", "Biblioteca pessoal")
                     SettingsRow("Backup / exportar", "Etapa futura")
+                    Divider(color = Line)
+                    Text("CATÁLOGO DE FILMES", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    OutlinedTextField(apiKeyDraft, { apiKeyDraft = it.trim() }, modifier = Modifier.fillMaxWidth(), label = { Text("Chave da API TMDB") }, placeholder = { Text("Cole sua chave aqui") }, singleLine = true)
+                    Text("A chave gratuita do TMDB habilita a busca de filmes com capas, ano, gêneros e sinopse.", color = Muted, fontSize = 11.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = { showSettings = false }) { Text("Fechar", color = Blue) } }
+            confirmButton = { TextButton(onClick = {
+                tmdbApiKey = apiKeyDraft
+                context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).edit().putString("tmdb_api_key", tmdbApiKey).apply()
+                showSettings = false
+            }) { Text("Salvar", color = Blue) } }
         )
     }
 
@@ -473,11 +485,12 @@ private fun MovieGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
     }
 }
 
-private data class CatalogShow(val id: Int, val name: String, val year: Int, val genres: String, val posterUrl: String, val summary: String)
+private data class CatalogShow(val id: Int, val name: String, val year: Int, val genres: String, val posterUrl: String, val summary: String, val type: String = "series", val source: String = "tvmaze")
 
 @Composable
-private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (String) -> Unit,
+private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (String) -> Unit, tmdbApiKey: String,
     onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit, onAddCatalog: (CatalogShow) -> Unit) {
+    var catalogType by remember { mutableStateOf("series") }
     var results by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -491,16 +504,23 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
             loading = true
             error = ""
             try {
-                results = withContext(Dispatchers.IO) { searchTvMaze(search.trim()) }
+                results = withContext(Dispatchers.IO) {
+                    if (catalogType == "series") searchTvMaze(search.trim())
+                    else searchTmdbMovies(search.trim(), tmdbApiKey)
+                }
             } catch (_: Exception) {
                 results = emptyList()
-                error = "Não foi possível consultar o catálogo. Verifique sua conexão."
+                error = if (catalogType == "movie" && tmdbApiKey.isBlank()) "Adicione sua chave gratuita do TMDB em Configurações para pesquisar filmes." else "Não foi possível consultar o catálogo. Verifique sua conexão e a chave do TMDB."
             }
             loading = false
         }
     }
     PageTitle("Descobrir", "EXPLORE")
-    OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Buscar séries e filmes...") }, singleLine = true)
+    OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), placeholder = { Text(if (catalogType == "series") "Buscar séries..." else "Buscar filmes...") }, singleLine = true)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+        FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") })
+        FilterChip(selected = catalogType == "movie", onClick = { catalogType = "movie"; results = emptyList(); error = "" }, label = { Text("Filmes") })
+    }
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("Em alta", "Mais bem avaliados", "Lançamentos", "Drama", "Ficção").forEach { label ->
             Surface(color = Panel2, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
@@ -516,16 +536,16 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
         }
     }
     if (search.trim().length >= 2) {
-        SectionHeader("RESULTADOS DO CATÁLOGO", "TVmaze · Séries")
+        SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes")
         if (loading) {
             Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
         } else if (error.isNotBlank()) {
             Text(error, color = Color(0xFFFF9B9B), fontSize = 12.sp)
         } else if (results.isEmpty()) {
-            EmptyState("Nenhuma série encontrada no catálogo.")
+            EmptyState(if (catalogType == "series") "Nenhuma série encontrada no catálogo." else "Nenhum filme encontrado no catálogo.")
         } else {
             results.forEach { show ->
-                CatalogResultRow(show, titles.any { it.catalogId == show.id }, { onAddCatalog(show) })
+                CatalogResultRow(show, titles.any { it.catalogId == show.id && it.catalogSource == show.source } || (show.source == "tvmaze" && titles.any { it.type == "series" && it.catalogId == show.id && it.catalogSource.isBlank() }), { onAddCatalog(show) })
             }
         }
     } else {
@@ -650,7 +670,52 @@ private fun searchTvMaze(query: String): List<CatalogShow> {
                     year = premiered.take(4).toIntOrNull() ?: 0,
                     genres = genres,
                     posterUrl = image?.optString("medium").orEmpty().ifBlank { image?.optString("original").orEmpty() },
-                    summary = summary
+                    summary = summary,
+                    type = "series",
+                    source = "tvmaze"
+                ))
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
+
+
+private fun searchTmdbMovies(query: String, apiKey: String): List<CatalogShow> {
+    require(apiKey.isNotBlank()) { "Chave do TMDB não configurada" }
+    val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+    val key = java.net.URLEncoder.encode(apiKey, "UTF-8")
+    val url = "https://api.themoviedb.org/3/search/movie?api_key=$key&language=pt-BR&query=$encoded&include_adult=false"
+    val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 12000
+    connection.readTimeout = 12000
+    connection.requestMethod = "GET"
+    return try {
+        val responseCode = connection.responseCode
+        if (responseCode !in 200..299) throw IllegalStateException("TMDB respondeu com código $responseCode")
+        val response = connection.inputStream.bufferedReader().use { it.readText() }
+        val array = JSONObject(response).optJSONArray("results") ?: JSONArray()
+        val genres = mapOf(28 to "Ação", 12 to "Aventura", 16 to "Animação", 35 to "Comédia", 80 to "Crime",
+            99 to "Documentário", 18 to "Drama", 10751 to "Família", 14 to "Fantasia", 36 to "História",
+            27 to "Terror", 10402 to "Música", 9648 to "Mistério", 10749 to "Romance", 878 to "Ficção científica",
+            10770 to "Cinema TV", 53 to "Suspense", 10752 to "Guerra", 37 to "Faroeste")
+        buildList {
+            for (i in 0 until array.length()) {
+                val movie = array.getJSONObject(i)
+                val date = movie.optString("release_date")
+                val genreIds = movie.optJSONArray("genre_ids") ?: JSONArray()
+                val genreNames = (0 until genreIds.length()).mapNotNull { genres[genreIds.optInt(it)] }.distinct().joinToString(", ")
+                val poster = movie.optString("poster_path")
+                add(CatalogShow(
+                    id = movie.optInt("id"),
+                    name = movie.optString("title"),
+                    year = date.take(4).toIntOrNull() ?: 0,
+                    genres = genreNames,
+                    posterUrl = if (poster.isNotBlank() && poster != "null") "https://image.tmdb.org/t/p/w500$poster" else "",
+                    summary = movie.optString("overview"),
+                    type = "movie",
+                    source = "tmdb"
                 ))
             }
         }
@@ -682,7 +747,8 @@ private fun loadTitles(context: Context): List<TellaTitle> {
                     rating = item.optInt("rating"),
                     posterUrl = item.optString("posterUrl"),
                     summary = item.optString("summary"),
-                    catalogId = item.optInt("catalogId")
+                    catalogId = item.optInt("catalogId"),
+                    catalogSource = item.optString("catalogSource")
                 ))
             }
         }
@@ -709,6 +775,7 @@ private fun saveTitles(context: Context, titles: List<TellaTitle>) {
             put("posterUrl", title.posterUrl)
             put("summary", title.summary)
             put("catalogId", title.catalogId)
+            put("catalogSource", title.catalogSource)
         })
     }
     context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
