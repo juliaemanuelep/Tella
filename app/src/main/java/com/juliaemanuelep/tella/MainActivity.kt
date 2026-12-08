@@ -597,6 +597,17 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
 
 @Composable
 private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit) {
+    val series = titles.filter { it.type == "series" }
+    val movies = titles.filter { it.type == "movie" }
+    val watchedEpisodes = series.sumOf { it.watched }
+    val completedMovies = movies.count { it.status == "completed" }
+    val completedSeries = series.count { it.status == "completed" }
+    val watchingSeries = series.count { it.status == "watching" }
+    val plannedTitles = titles.count { it.status == "planned" }
+    val totalHours = (watchedEpisodes * 45 + completedMovies * 110) / 60
+    val genreStats = titles.filter { it.genre.isNotBlank() }
+        .flatMap { item -> item.genre.split(",").map { it.trim() }.filter { it.isNotBlank() } }
+        .groupingBy { it }.eachCount().toList().sortedByDescending { it.second }.take(5)
     PageTitle("Perfil", "SUA CONTA")
     Box(Modifier.fillMaxWidth().height(125.dp).clip(RoundedCornerShape(12.dp))
         .background(Brush.linearGradient(listOf(Color(0xFF142B48), Color(0xFF1B4B79), Panel)))) {
@@ -606,18 +617,19 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     }
     Text("Meu perfil", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 12.dp))
     Text("@meuperfil · Sua coleção pessoal", color = Muted, fontSize = 12.sp)
-    SectionHeader("STATISTICS", "Toque para ver detalhes")
+    SectionHeader("ESTATÍSTICAS", "Toque nos cartões para ver os títulos")
     val stats = listOf(
-        Triple(titles.count { it.type == "series" && it.status == "watching" }.toString(), "SÉRIES ACOMPANHADAS", "Séries acompanhadas"),
-        Triple(titles.count { it.type == "series" && it.status == "completed" }.toString(), "SÉRIES CONCLUÍDAS", "Séries concluídas"),
-        Triple(titles.sumOf { it.watched }.toString(), "EPISÓDIOS ASSISTIDOS", "Episódios assistidos"),
-        Triple(titles.count { it.type == "movie" && it.status == "completed" }.toString(), "FILMES ASSISTIDOS", "Filmes assistidos"),
-        Triple(((titles.sumOf { it.watched * 45 } + titles.count { it.type == "movie" && it.status == "completed" } * 110) / 60).toString() + "h", "HORAS ASSISTIDAS", "Horas assistidas")
+        Triple(series.count { it.status == "watching" }.toString(), "SÉRIES ACOMPANHADAS", "Séries acompanhadas"),
+        Triple(completedSeries.toString(), "SÉRIES CONCLUÍDAS", "Séries concluídas"),
+        Triple(watchedEpisodes.toString(), "EPISÓDIOS ASSISTIDOS", "Episódios assistidos"),
+        Triple(completedMovies.toString(), "FILMES ASSISTIDOS", "Filmes assistidos"),
+        Triple(totalHours.toString() + "h", "TEMPO ESTIMADO", "Horas assistidas")
     )
     stats.chunked(2).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { stat ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(10.dp))
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Panel)
+                    .border(1.dp, Line, RoundedCornerShape(10.dp))
                     .clickable { onStat(stat.third) }.padding(14.dp)) {
                     Text(stat.first, color = Txt, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Text(stat.second, color = Muted, fontSize = 10.sp)
@@ -627,10 +639,45 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         }
         Spacer(Modifier.height(10.dp))
     }
+    SectionHeader("VISÃO GERAL DA COLEÇÃO")
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel)
+        .border(1.dp, Line, RoundedCornerShape(12.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Text("Distribuição por tipo", color = Txt, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        TellaStatBar("Séries", series.size, titles.size, Blue)
+        TellaStatBar("Filmes", movies.size, titles.size, Color(0xFF6D8FE8))
+        HorizontalDivider(color = Line)
+        Text("Status dos títulos", color = Txt, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        TellaStatBar("Acompanhando", watchingSeries, titles.size, Blue)
+        TellaStatBar("Concluídos", completedSeries + completedMovies, titles.size, Color(0xFF45B889))
+        TellaStatBar("Quero assistir", plannedTitles, titles.size, Color(0xFFB18AE8))
+    }
+    if (genreStats.isNotEmpty()) {
+        SectionHeader("GÊNEROS MAIS PRESENTES")
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel)
+            .border(1.dp, Line, RoundedCornerShape(12.dp)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            genreStats.forEach { (genre, count) -> TellaStatBar(genre, count, genreStats.maxOf { it.second }, Blue) }
+        }
+    }
     SectionHeader("MEUS FAVORITOS")
-    MovieGrid(titles.filter { it.type == "movie" && it.rating >= 4 }, onOpen)
-    SectionHeader("MY COLLECTION")
+    MovieGrid(movies.filter { it.rating >= 4 }, onOpen)
+    SectionHeader("MINHA COLEÇÃO")
     MovieGrid(titles.take(3), onOpen)
+}
+
+@Composable
+private fun TellaStatBar(label: String, value: Int, total: Int, color: Color) {
+    val fraction = if (total > 0) value.toFloat().div(total).coerceIn(0f, 1f) else 0f
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = Muted, fontSize = 11.sp)
+            Text(value.toString(), color = Txt, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(20.dp)).background(Panel2)) {
+            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(color))
+        }
+    }
 }
 
 @Composable
