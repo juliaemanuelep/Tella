@@ -26,6 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,7 +48,7 @@ private data class TellaTitle(
     val id: Int, val name: String, val year: Int, val genre: String,
     val type: String, val status: String, val season: Int = 1,
     val episode: Int = 1, val pending: Int = 0, val watched: Int = 0,
-    val rating: Int = 0
+    val rating: Int = 0, val posterUrl: String = "", val summary: String = "", val catalogId: Int = 0
 )
 
 class MainActivity : ComponentActivity() {
@@ -111,7 +115,17 @@ private fun TellaApp() {
                                 }
                             }) { showAdd = true }
                             "movies" -> MoviesScreen(titles, movieTab, { movieTab = it }, { selected = it }) { showAdd = true }
-                            "discover" -> DiscoverScreen(titles, search, { search = it }, { selected = it }) { showAdd = true }
+                            "discover" -> DiscoverScreen(titles, search, { search = it }, { selected = it }, { showAdd = true }) { result ->
+                                if (titles.none { it.catalogId != 0 && it.catalogId == result.id }) {
+                                    titles.add(TellaTitle(
+                                        id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
+                                        name = result.name, year = result.year, genre = result.genres,
+                                        type = "series", status = "planned", posterUrl = result.posterUrl,
+                                        summary = result.summary, catalogId = result.id
+                                    ))
+                                }
+                                page = "series"
+                            }
                             else -> ProfileScreen(titles, { statDetail = it }, { showSettings = true }, { selected = it })
                         }
                         Spacer(Modifier.height(24.dp))
@@ -179,6 +193,7 @@ private fun TellaApp() {
                     Text("Status: " + statusText(item.status), color = Blue)
                     if (item.type == "series") Text(item.pending.toString() + " episódios pendentes", color = Muted)
                     if (item.rating > 0) Text("Avaliação: " + "★".repeat(item.rating), color = Color(0xFFF5C45B))
+                    if (item.summary.isNotBlank()) Text(item.summary, color = Muted, fontSize = 12.sp)
                     TextButton(onClick = {
                         val index = titles.indexOfFirst { it.id == item.id }
                         if (index >= 0) {
@@ -410,7 +425,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, onT
 @Composable
 private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Poster(item.name, Modifier.size(width = 58.dp, height = 78.dp))
+        Poster(item.name, Modifier.size(width = 58.dp, height = 78.dp), item.posterUrl)
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             Text(item.name, color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("T" + item.season + " · E" + item.episode, color = Color(0xFFC4CEDB), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
@@ -445,7 +460,7 @@ private fun MovieGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             row.forEach { item ->
                 Column(Modifier.weight(1f).clickable { onOpen(item) }) {
-                    Poster(item.name, Modifier.fillMaxWidth().aspectRatio(2f / 2.8f))
+                    Poster(item.name, Modifier.fillMaxWidth().aspectRatio(2f / 2.8f), item.posterUrl)
                     Text(item.name, color = Txt, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                     Text(item.year.toString() + " · " + item.genre + if (item.rating > 0) " · " + "★".repeat(item.rating) else "",
@@ -459,8 +474,32 @@ private fun MovieGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
 }
 
 @Composable
+private data class CatalogShow(val id: Int, val name: String, val year: Int, val genres: String, val posterUrl: String, val summary: String)
+
+@Composable
 private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (String) -> Unit,
-    onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit) {
+    onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit, onAddCatalog: (CatalogShow) -> Unit) {
+    var results by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    LaunchedEffect(search) {
+        if (search.trim().length < 2) {
+            results = emptyList()
+            error = ""
+            loading = false
+        } else {
+            kotlinx.coroutines.delay(450)
+            loading = true
+            error = ""
+            try {
+                results = withContext(Dispatchers.IO) { searchTvMaze(search.trim()) }
+            } catch (_: Exception) {
+                results = emptyList()
+                error = "Não foi possível consultar o catálogo. Verifique sua conexão."
+            }
+            loading = false
+        }
+    }
     PageTitle("Descobrir", "EXPLORE")
     OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Buscar séries e filmes...") }, singleLine = true)
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -477,9 +516,24 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
             Text("Explore títulos e adicione séries ou filmes à sua biblioteca pessoal.", color = Color(0xFFC2D2E5), fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
         }
     }
-    SectionHeader("POPULARES", "Séries e filmes")
-    val filtered = titles.filter { search.isBlank() || it.name.contains(search, ignoreCase = true) }
-    MovieGrid(filtered, onOpen)
+    if (search.trim().length >= 2) {
+        SectionHeader("RESULTADOS DO CATÁLOGO", "TVmaze · Séries")
+        if (loading) {
+            Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
+        } else if (error.isNotBlank()) {
+            Text(error, color = Color(0xFFFF9B9B), fontSize = 12.sp)
+        } else if (results.isEmpty()) {
+            EmptyState("Nenhuma série encontrada no catálogo.")
+        } else {
+            results.forEach { show ->
+                CatalogResultRow(show, titles.any { it.catalogId == show.id }, { onAddCatalog(show) })
+            }
+        }
+    } else {
+        SectionHeader("MINHA BIBLIOTECA", "Séries e filmes cadastrados")
+        val filtered = titles.filter { search.isBlank() || it.name.contains(search, ignoreCase = true) }
+        MovieGrid(filtered, onOpen)
+    }
     Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
         Text("+ Adicionar título", fontWeight = FontWeight.Bold)
@@ -525,7 +579,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
 }
 
 @Composable
-private fun Poster(name: String, modifier: Modifier = Modifier) {
+private fun Poster(name: String, modifier: Modifier = Modifier, posterUrl: String = "") {
     val palette = when (name.firstOrNull()?.uppercaseChar()) {
         'D', 'S' -> listOf(Color(0xFF234E76), Color(0xFF111827), Color(0xFFB36B3D))
         'T', 'A' -> listOf(Color(0xFF9B4E55), Color(0xFF321D38), Color(0xFFE6A46C))
@@ -533,7 +587,11 @@ private fun Poster(name: String, modifier: Modifier = Modifier) {
         else -> listOf(Color(0xFF6752A0), Color(0xFF1D1B39), Color(0xFFD5A3CE))
     }
     Box(modifier.clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(palette)), contentAlignment = Alignment.Center) {
-        Text(name.take(16).uppercase(), color = Color(0xFFD9E8FF), fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (posterUrl.isNotBlank()) {
+            AsyncImage(model = posterUrl, contentDescription = "Pôster de $name", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Text(name.take(16).uppercase(), color = Color(0xFFD9E8FF), fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -549,6 +607,56 @@ private fun SettingsRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Txt, fontSize = 13.sp)
         Text(value, color = Muted, fontSize = 11.sp)
+    }
+}
+
+
+@Composable
+private fun CatalogResultRow(show: CatalogShow, alreadyAdded: Boolean, onAdd: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Poster(show.name, Modifier.size(width = 58.dp, height = 78.dp), show.posterUrl)
+        Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
+            Text(show.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text((if (show.year > 0) show.year.toString() else "Ano não informado") + " · " + show.genres, color = Muted, fontSize = 10.sp)
+            if (show.summary.isNotBlank()) Text(show.summary, color = Muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        TextButton(onClick = onAdd, enabled = !alreadyAdded) {
+            Text(if (alreadyAdded) "Adicionada" else "+ Adicionar", color = if (alreadyAdded) Muted else Blue, fontSize = 11.sp)
+        }
+    }
+    HorizontalDivider(color = Line)
+}
+
+private fun searchTvMaze(query: String): List<CatalogShow> {
+    val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+    val connection = java.net.URL("https://api.tvmaze.com/search/shows?q=$encoded").openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 10000
+    connection.readTimeout = 10000
+    connection.requestMethod = "GET"
+    return try {
+        val response = connection.inputStream.bufferedReader().use { it.readText() }
+        val array = JSONArray(response)
+        buildList {
+            for (i in 0 until array.length()) {
+                val show = array.getJSONObject(i).optJSONObject("show") ?: continue
+                val image = show.optJSONObject("image")
+                val premiered = show.optString("premiered")
+                val genresArray = show.optJSONArray("genres") ?: JSONArray()
+                val genres = (0 until genresArray.length()).map { genresArray.optString(it) }.joinToString(", ")
+                val rawSummary = show.optString("summary")
+                val summary = rawSummary.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
+                add(CatalogShow(
+                    id = show.optInt("id"),
+                    name = show.optString("name"),
+                    year = premiered.take(4).toIntOrNull() ?: 0,
+                    genres = genres,
+                    posterUrl = image?.optString("medium").orEmpty().ifBlank { image?.optString("original").orEmpty() },
+                    summary = summary
+                ))
+            }
+        }
+    } finally {
+        connection.disconnect()
     }
 }
 
@@ -572,7 +680,10 @@ private fun loadTitles(context: Context): List<TellaTitle> {
                     episode = item.optInt("episode", 1),
                     pending = item.optInt("pending"),
                     watched = item.optInt("watched"),
-                    rating = item.optInt("rating")
+                    rating = item.optInt("rating"),
+                    posterUrl = item.optString("posterUrl"),
+                    summary = item.optString("summary"),
+                    catalogId = item.optInt("catalogId")
                 ))
             }
         }
@@ -596,6 +707,9 @@ private fun saveTitles(context: Context, titles: List<TellaTitle>) {
             put("pending", title.pending)
             put("watched", title.watched)
             put("rating", title.rating)
+            put("posterUrl", title.posterUrl)
+            put("summary", title.summary)
+            put("catalogId", title.catalogId)
         })
     }
     context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
