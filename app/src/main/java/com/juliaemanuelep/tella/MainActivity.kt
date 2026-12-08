@@ -510,10 +510,14 @@ private fun TellaApp() {
 
     statDetail?.let { stat ->
         val items = when (stat) {
+            "Todos os títulos" -> titles
+            "Todas as séries" -> titles.filter { it.type == "series" }
+            "Todos os filmes" -> titles.filter { it.type == "movie" }
             "Séries acompanhadas" -> titles.filter { it.type == "series" && it.status == "watching" }
             "Séries concluídas" -> titles.filter { it.type == "series" && it.status == "completed" }
             "Episódios assistidos" -> titles.filter { it.type == "series" && it.watched > 0 }
             "Filmes assistidos" -> titles.filter { it.type == "movie" && it.status == "completed" }
+            "Tempo estimado" -> titles.filter { it.watched > 0 || (it.type == "movie" && it.status == "completed") }
             else -> titles.filter { it.watched > 0 || (it.type == "movie" && it.status == "completed") }
         }
         AlertDialog(
