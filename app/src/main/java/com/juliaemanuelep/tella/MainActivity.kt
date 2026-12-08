@@ -443,6 +443,9 @@ private fun TellaApp() {
                     if (item.type == "series") {
                         Divider(color = Line, modifier = Modifier.padding(vertical = 4.dp))
                         Text("LEMBRETE PERSONALIZADO", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            Text("Permita notificações do TELLA nas configurações do Android para receber este aviso.", color = Muted, fontSize = 10.sp)
+                        }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
