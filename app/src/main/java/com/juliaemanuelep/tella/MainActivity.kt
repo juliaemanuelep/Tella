@@ -57,13 +57,6 @@ private val Muted = Color(0xFF8E9BAD)
 private val Blue = Color(0xFF398BFF)
 private val BlueDark = Color(0xFF16345A)
 
-private data class TellaTitle(
-    val id: Int, val name: String, val year: Int, val genre: String,
-    val type: String, val status: String, val season: Int = 1,
-    val episode: Int = 1, val pending: Int = 0, val watched: Int = 0,
-    val rating: Int = 0, val posterUrl: String = "", val summary: String = "", val catalogId: Int = 0, val catalogSource: String = ""
-)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
