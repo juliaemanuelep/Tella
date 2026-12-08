@@ -13,6 +13,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TELLA_SIGNING_BUNDLE: ${{ secrets.TELLA_SIGNING_BUNDLE }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,18 +31,27 @@ jobs:
           gradle-version: "8.13"
 
       - name: Prepare persistent signing key
-        if: ${{ secrets.TELLA_KEYSTORE_BASE64 != '' }}
-        env:
-          TELLA_KEYSTORE_BASE64: ${{ secrets.TELLA_KEYSTORE_BASE64 }}
+        if: ${{ env.TELLA_SIGNING_BUNDLE != '' }}
         run: |
-          echo "$TELLA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tella-signing.jks"
-          echo "TELLA_KEYSTORE_PATH=$RUNNER_TEMP/tella-signing.jks" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+
+          bundle = json.loads(os.environ["TELLA_SIGNING_BUNDLE"])
+          keystore = Path(os.environ["RUNNER_TEMP"]) / "tella-signing.p12"
+          keystore.write_bytes(base64.b64decode(bundle["keystore_base64"]))
+          values = {
+              "TELLA_KEYSTORE_PATH": str(keystore),
+              "TELLA_KEYSTORE_PASSWORD": bundle["keystore_password"],
+              "TELLA_KEY_ALIAS": bundle["key_alias"],
+              "TELLA_KEY_PASSWORD": bundle["key_password"],
+          }
+          with open(os.environ["GITHUB_ENV"], "a") as env_file:
+              for key, value in values.items():
+                  env_file.write(f"{key}={value}\\n")
+          PY
 
       - name: Build debug APK
-        env:
-          TELLA_KEYSTORE_PASSWORD: ${{ secrets.TELLA_KEYSTORE_PASSWORD }}
-          TELLA_KEY_ALIAS: ${{ secrets.TELLA_KEY_ALIAS }}
-          TELLA_KEY_PASSWORD: ${{ secrets.TELLA_KEY_PASSWORD }}
         run: gradle :app:assembleDebug
 
       - name: Upload APK
