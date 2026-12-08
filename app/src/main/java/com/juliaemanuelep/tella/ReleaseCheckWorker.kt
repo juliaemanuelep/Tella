@@ -77,7 +77,7 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
                 if (item.optString("type") == "series") {
                     val showId = if (catalogId > 0) catalogId else runCatching { findTvMazeShowId(name) }.getOrNull() ?: 0
                     if (showId > 0) {
-                        val next = checkSeries(name, showId, today, item.optBoolean("releaseAlertsEnabled", true))
+                        val next = checkSeries(name, showId, today)
                         if (next != null) releaseInfo.put(localTitleId.toString(), next)
                     }
                 } else if (source == "tmdb" && catalogId > 0 && apiKey.isNotBlank()) {
@@ -101,7 +101,7 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
         return 0
     }
 
-    private fun checkSeries(name: String, showId: Int, today: LocalDate, sendAlerts: Boolean): JSONObject? {
+    private fun checkSeries(name: String, showId: Int, today: LocalDate): JSONObject? {
         val episodes = JSONArray(getJson("https://api.tvmaze.com/shows/$showId/episodes"))
         var nextEpisode: JSONObject? = null
         var nextDate: LocalDate? = null
@@ -112,7 +112,6 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
                 nextDate = date
                 nextEpisode = episode
             }
-            if (!sendAlerts) continue
             val days = ChronoUnit.DAYS.between(today, date)
             if (days !in -1L..7L) continue
             val season = episode.optInt("season")
@@ -130,7 +129,7 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
         val upcoming = nextEpisode ?: return null
         val date = nextDate ?: return null
         val daysUntilReturn = ChronoUnit.DAYS.between(today, date)
-        if (sendAlerts && daysUntilReturn in 0L..7L) {
+        if (daysUntilReturn in 0L..7L) {
             val event = when (daysUntilReturn) {
                 0L -> "hoje"
                 1L -> "amanhã"

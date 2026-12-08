@@ -20,9 +20,5 @@ internal data class TellaTitle(
     val posterUrl: String = "",
     val summary: String = "",
     val catalogId: Int = 0,
-    val catalogSource: String = "",
-    val releaseAlertsEnabled: Boolean = true,
-    val reminderEnabled: Boolean = false,
-    val reminderAtMillis: Long = 0L,
-    val reminderLeadMinutes: Int = 0
+    val catalogSource: String = ""
 )

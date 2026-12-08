@@ -4,8 +4,8 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Local library persistence. Existing preference keys and fields are preserved;
-// new optional fields default safely for previously saved libraries.
+// Local library persistence. Preference key and JSON fields remain unchanged
+// to preserve existing installations and user data.
 internal fun loadTitles(context: Context): List<TellaTitle> {
     val stored = context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
         .getString("titles", null)
@@ -30,11 +30,7 @@ internal fun loadTitles(context: Context): List<TellaTitle> {
                     posterUrl = item.optString("posterUrl"),
                     summary = item.optString("summary"),
                     catalogId = item.optInt("catalogId"),
-                    catalogSource = item.optString("catalogSource"),
-                    releaseAlertsEnabled = item.optBoolean("releaseAlertsEnabled", true),
-                    reminderEnabled = item.optBoolean("reminderEnabled", false),
-                    reminderAtMillis = item.optLong("reminderAtMillis", 0L),
-                    reminderLeadMinutes = item.optInt("reminderLeadMinutes", 0).coerceIn(0, 10080)
+                    catalogSource = item.optString("catalogSource")
                 ))
             }
         }
@@ -62,10 +58,6 @@ internal fun saveTitles(context: Context, titles: List<TellaTitle>) {
             put("summary", title.summary)
             put("catalogId", title.catalogId)
             put("catalogSource", title.catalogSource)
-            put("releaseAlertsEnabled", title.releaseAlertsEnabled)
-            put("reminderEnabled", title.reminderEnabled)
-            put("reminderAtMillis", title.reminderAtMillis)
-            put("reminderLeadMinutes", title.reminderLeadMinutes)
         })
     }
     context.getSharedPreferences("tella_library", Context.MODE_PRIVATE)

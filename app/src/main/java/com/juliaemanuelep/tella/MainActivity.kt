@@ -2,13 +2,6 @@ package com.juliaemanuelep.tella
 
 import android.os.Bundle
 import android.content.Context
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
-import android.widget.Toast
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -62,21 +55,6 @@ private val Muted = Color(0xFF8E9BAD)
 private val Blue = Color(0xFF398BFF)
 private val BlueDark = Color(0xFF16345A)
 
-private fun updateReminderTitle(
-    context: Context,
-    titles: SnapshotStateList<TellaTitle>,
-    original: TellaTitle,
-    updated: TellaTitle,
-    onUpdated: (TellaTitle) -> Unit
-) {
-    val index = titles.indexOfFirst { it.id == original.id }
-    if (index >= 0) {
-        titles[index] = updated
-        onUpdated(updated)
-        TellaReminderScheduler.schedule(context, updated)
-    }
-}
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,9 +81,6 @@ private fun TellaApp() {
     }
     LaunchedEffect(titles) {
         snapshotFlow { titles.toList() }.collect { saveTitles(context, it) }
-    }
-    LaunchedEffect(Unit) {
-        TellaReminderScheduler.syncAll(context, titles.toList())
     }
     var page by remember { mutableStateOf("series") }
     var releaseInfo by remember { mutableStateOf(loadReleaseInfo(context)) }
@@ -163,7 +138,6 @@ private fun TellaApp() {
                             val restored = parseBackupJson(json)
                             titles.clear()
                             titles.addAll(restored)
-                            TellaReminderScheduler.syncAll(context, restored)
                             syncStatus = "Biblioteca sincronizada (" + restored.size + " títulos)."
                         } catch (_: Exception) {
                             syncStatus = "Backup na nuvem inválido. Os dados locais foram preservados."
@@ -403,7 +377,6 @@ private fun TellaApp() {
                 TextButton(onClick = {
                     titles.clear()
                     titles.addAll(imported)
-                    TellaReminderScheduler.syncAll(context, imported)
                     pendingBackupImport = null
                     backupMessage = "Biblioteca restaurada com ${imported.size} títulos."
                 }) { Text("Restaurar", color = Blue) }
@@ -427,7 +400,7 @@ private fun TellaApp() {
             onDismissRequest = { selected = null }, containerColor = Panel,
             title = { Text(item.name, color = Txt, fontWeight = FontWeight.Bold) },
             text = {
-                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text((if (item.year > 0) item.year.toString() else "Ano não informado") + " · " + item.genre, color = Muted)
                     Text(if (item.type == "series") "Temporada " + item.season + " · Episódio " + item.episode else "Filme", color = Txt)
                     Text("Status: " + statusText(item.status), color = Blue)
@@ -439,135 +412,6 @@ private fun TellaApp() {
                             releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 12.sp) }
                             if (info.episodeName.isNotBlank()) Text("Próximo episódio: " + info.episodeName, color = Muted, fontSize = 11.sp)
                         }
-                    }
-                    if (item.type == "series") {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Avisos de novos episódios", color = Txt, fontSize = 12.sp)
-                                Text(if (item.releaseAlertsEnabled) "Ativados para esta série" else "Desativados para esta série", color = Muted, fontSize = 10.sp)
-                            }
-                            Switch(
-                                checked = item.releaseAlertsEnabled,
-                                onCheckedChange = { enabled ->
-                                    val index = titles.indexOfFirst { it.id == item.id }
-                                    if (index >= 0) {
-                                        titles[index] = item.copy(releaseAlertsEnabled = enabled)
-                                        selected = titles[index]
-                                    }
-                                },
-                                colors = SwitchDefaults.colors(checkedThumbColor = Blue, checkedTrackColor = BlueDark)
-                            )
-                        }
-                        Divider(color = Line, modifier = Modifier.padding(vertical = 4.dp))
-                        Text("LEMBRETE PERSONALIZADO", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                            Text("Permita notificações do TELLA nas configurações do Android para receber este aviso.", color = Muted, fontSize = 10.sp)
-                        }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Ativar lembrete", color = Txt, fontSize = 13.sp)
-                                Text(
-                                    when {
-                                        !item.reminderEnabled -> "Desativado"
-                                        item.reminderAtMillis - item.reminderLeadMinutes.toLong() * 60_000L <= System.currentTimeMillis() -> "Horário do lembrete já passou"
-                                        else -> "Aviso programado"
-                                    },
-                                    color = Muted, fontSize = 11.sp
-                                )
-                            }
-                            Switch(
-                                checked = item.reminderEnabled,
-                                onCheckedChange = { enabled ->
-                                    val fireAt = item.reminderAtMillis - item.reminderLeadMinutes.toLong() * 60_000L
-                                    if (enabled && (item.reminderAtMillis <= 0L || fireAt <= System.currentTimeMillis())) {
-                                        Toast.makeText(context, "Escolha primeiro uma data e horário futuros.", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        updateReminderTitle(context, titles, item, item.copy(reminderEnabled = enabled)) { selected = it }
-                                    }
-                                },
-                                colors = SwitchDefaults.colors(checkedThumbColor = Blue, checkedTrackColor = BlueDark)
-                            )
-                        }
-                        val reminderDateText = if (item.reminderAtMillis > 0L)
-                            SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", Locale("pt", "BR")).format(Date(item.reminderAtMillis))
-                        else "Nenhuma data escolhida"
-                        Text("Data e horário: $reminderDateText", color = Muted, fontSize = 12.sp)
-                        OutlinedButton(
-                            onClick = {
-                                val initial = Calendar.getInstance().apply {
-                                    if (item.reminderAtMillis > 0L) timeInMillis = item.reminderAtMillis
-                                    else {
-                                        add(Calendar.DAY_OF_YEAR, 1)
-                                        set(Calendar.HOUR_OF_DAY, 9)
-                                        set(Calendar.MINUTE, 0)
-                                        set(Calendar.SECOND, 0)
-                                        set(Calendar.MILLISECOND, 0)
-                                    }
-                                }
-                                DatePickerDialog(
-                                    context,
-                                    { _, year, month, day ->
-                                        val chosen = Calendar.getInstance().apply {
-                                            set(Calendar.YEAR, year)
-                                            set(Calendar.MONTH, month)
-                                            set(Calendar.DAY_OF_MONTH, day)
-                                            set(Calendar.HOUR_OF_DAY, initial.get(Calendar.HOUR_OF_DAY))
-                                            set(Calendar.MINUTE, initial.get(Calendar.MINUTE))
-                                            set(Calendar.SECOND, 0)
-                                            set(Calendar.MILLISECOND, 0)
-                                        }
-                                        val now = Calendar.getInstance()
-                                        if (year == now.get(Calendar.YEAR) && month == now.get(Calendar.MONTH) &&
-                                            day == now.get(Calendar.DAY_OF_MONTH) && chosen.timeInMillis <= now.timeInMillis) {
-                                            chosen.timeInMillis = now.timeInMillis + 2 * 60_000L
-                                        }
-                                        TimePickerDialog(
-                                            context,
-                                            { _, hour, minute ->
-                                                chosen.set(Calendar.HOUR_OF_DAY, hour)
-                                                chosen.set(Calendar.MINUTE, minute)
-                                                val targetMillis = chosen.timeInMillis
-                                                val fireAt = targetMillis - item.reminderLeadMinutes.toLong() * 60_000L
-                                                if (fireAt <= System.currentTimeMillis()) {
-                                                    Toast.makeText(context, "Escolha um horário com antecedência suficiente.", Toast.LENGTH_LONG).show()
-                                                } else {
-                                                    val updated = item.copy(reminderAtMillis = targetMillis, reminderEnabled = true)
-                                                    updateReminderTitle(context, titles, item, updated) { selected = it }
-                                                }
-                                            },
-                                            chosen.get(Calendar.HOUR_OF_DAY),
-                                            chosen.get(Calendar.MINUTE),
-                                            true
-                                        ).show()
-                                    },
-                                    initial.get(Calendar.YEAR),
-                                    initial.get(Calendar.MONTH),
-                                    initial.get(Calendar.DAY_OF_MONTH)
-                                ).apply { datePicker.minDate = System.currentTimeMillis() }.show()
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Escolher data e horário", color = Blue) }
-                        Text("Avisar com antecedência", color = Txt, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        listOf(0 to "No horário escolhido", 60 to "1 hora antes", 1440 to "1 dia antes").forEach { (minutes, label) ->
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(
-                                    selected = item.reminderLeadMinutes == minutes,
-                                    onClick = {
-                                        val fireAt = item.reminderAtMillis - minutes.toLong() * 60_000L
-                                        if (item.reminderEnabled && fireAt <= System.currentTimeMillis()) {
-                                            Toast.makeText(context, "Escolha uma data mais distante para esse aviso.", Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            updateReminderTitle(context, titles, item, item.copy(reminderLeadMinutes = minutes)) { selected = it }
-                                        }
-                                    },
-                                    colors = RadioButtonDefaults.colors(selectedColor = Blue)
-                                )
-                                Text(label, color = Muted, fontSize = 12.sp)
-                            }
-                        }
-                        Text("O Android pode aplicar pequenos atrasos por economia de bateria.", color = Muted, fontSize = 10.sp)
                     }
                     if (item.rating > 0) Text("Avaliação: " + "★".repeat(item.rating), color = Color(0xFFF5C45B))
                     if (item.summary.isNotBlank()) Text(item.summary, color = Muted, fontSize = 12.sp)
@@ -671,7 +515,6 @@ private fun TellaApp() {
             confirmButton = {
                 TextButton(onClick = {
                     titles.removeAll { it.id == item.id }
-                    TellaReminderScheduler.cancel(context, item.id)
                     deleteTarget = null
                 }) { Text("Excluir", color = Color(0xFFFF7777)) }
             },
