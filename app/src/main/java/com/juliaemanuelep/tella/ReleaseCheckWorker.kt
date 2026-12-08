@@ -33,8 +33,6 @@ private const val RELEASE_WORK_NAME = "tella_daily_release_check"
 
 object ReleaseNotificationScheduler {
     fun schedule(context: Context) {
-        val prefs = context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("notifications_enabled", true)) return
         val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         val manager = WorkManager.getInstance(context)
         val initialRequest = OneTimeWorkRequestBuilder<ReleaseCheckWorker>()
@@ -56,8 +54,6 @@ object ReleaseNotificationScheduler {
 
 class ReleaseCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val settings = applicationContext.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
-        if (!settings.getBoolean("notifications_enabled", true)) return@withContext Result.success()
         createNotificationChannel()
         val stored = applicationContext.getSharedPreferences("tella_library", Context.MODE_PRIVATE)
             .getString("titles", null) ?: return@withContext Result.success()
