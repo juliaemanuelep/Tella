@@ -28,6 +28,20 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 .nav{border:0;background:none;color:#77869a;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:62px}.nav .ico{font-size:19px}.nav.active{color:#75b4ff}.nav.active .ico{filter:drop-shadow(0 0 7px #398bff88)}
 .muted-link{border:0;background:none;color:#78b6ff;font-size:11px}.empty{padding:28px;text-align:center;color:var(--muted);font-size:13px}
 @media(min-width:520px){body{padding:15px 0}.app{border:1px solid #1a2635;border-radius:18px;overflow:hidden;min-height:calc(100vh - 30px)}.bottom{bottom:15px;border-radius:0 0 18px 18px}}
+
+.primary-btn{width:100%;border:0;border-radius:10px;background:var(--blue);color:#071426;font-weight:800;padding:13px;margin:8px 0}
+.small-btn{border:1px solid var(--line);background:#111a27;color:#dce8f7;border-radius:8px;padding:8px 11px;font-size:12px}
+.action-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.modal-backdrop{position:fixed;inset:0;background:#000b;z-index:30;display:none;align-items:flex-end;justify-content:center;padding:12px}
+.modal-backdrop.open{display:flex}.modal{width:min(520px,100%);max-height:88vh;overflow:auto;background:#111722;border:1px solid #31435a;border-radius:16px;padding:18px}
+.modal h2{font-size:19px;margin:0 0 14px}.field{display:block;width:100%;padding:11px 12px;margin:7px 0 12px;background:#0b111b;border:1px solid #2b3a4e;border-radius:8px;color:#fff}
+.field-label{font-size:11px;color:#aab8c9;font-weight:700;letter-spacing:.5px}.modal-actions{display:flex;gap:8px;margin-top:14px}.modal-actions button{flex:1}
+.rating{display:flex;gap:5px;font-size:25px;color:#6e7d91}.rating button{background:none;border:0;color:inherit;padding:0}.rating button.selected{color:#f5c45b}
+.poster-img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.movie-card{cursor:pointer}.series-row .poster{overflow:hidden}
+.badge-status{font-size:10px;color:#a9cfff;background:#142b48;padding:4px 7px;border-radius:6px;display:inline-block;margin-top:5px}
+.settings-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #263346;font-size:13px}
+.empty-state{padding:22px 10px;text-align:center;color:var(--muted);font-size:13px}
+
 </style>
 </head>
 <body>
@@ -38,13 +52,13 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <div class="eyebrow">SUA BIBLIOTECA</div><div class="h1">Séries</div>
 <div class="tabs"><button class="tab active" data-tab="watch">WATCH LIST</button><button class="tab" data-tab="upcoming">UPCOMING</button></div>
 <div id="watch" class="tabpane">
-<div class="section-head"><h3>WATCH NEXT</h3><span class="count">3 séries</span></div>
+<div class="section-head"><h3>EM ACOMPANHAMENTO</h3><span class="count" id="watchCount">3 séries</span></div><button class="primary-btn" data-add="series">＋ Adicionar série</button>
 <div id="watchRows">
 <div class="series-row"><div class="poster p1">DARK</div><div class="info"><div class="name">Dark</div><div class="episode">T3 · E5</div><div class="ep-title">Vida e Morte</div><div class="pending">8 episódios pendentes</div></div><button class="check" aria-label="Marcar episódio como assistido">✓</button></div>
 <div class="series-row"><div class="poster p2">THE<br>BEAR</div><div class="info"><div class="name">The Bear</div><div class="episode">T3 · E2</div><div class="ep-title">Next</div><div class="pending">5 episódios pendentes</div></div><button class="check">✓</button></div>
 <div class="series-row"><div class="poster p3">THE<br>LAST OF US</div><div class="info"><div class="name">The Last of Us</div><div class="episode">T1 · E6</div><div class="ep-title">Kin</div><div class="pending">3 episódios pendentes</div></div><button class="check">✓</button></div>
 </div>
-<button class="accordion" id="startedToggle"><span>HAVEN'T STARTED <small> · 2 séries</small></span><span id="startedArrow">⌄</span></button>
+<button class="accordion" id="startedToggle"><span>AINDA NÃO COMECEI <small id="startedCount"> · 2 séries</small></span><span id="startedArrow">⌄</span></button>
 <div id="startedRows" class="hidden">
 <div class="series-row"><div class="poster p4">SEVERANCE</div><div class="info"><div class="name">Ruptura</div><div class="episode">2 temporadas</div><div class="ep-title">Ainda não começou</div></div><button class="check">＋</button></div>
 <div class="series-row"><div class="poster p5">SUCCESSION</div><div class="info"><div class="name">Succession</div><div class="episode">4 temporadas</div><div class="ep-title">Ainda não começou</div></div><button class="check">＋</button></div>
@@ -59,7 +73,7 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <section id="movies" class="page">
 <div class="eyebrow">SUA BIBLIOTECA</div><div class="h1">Filmes</div>
 <div class="tabs"><button class="tab active" data-movie="watchlist">WATCHLIST</button><button class="tab" data-movie="watched">WATCHED</button><button class="tab" data-movie="favorites">FAVORITES</button></div>
-<div id="watchlist" class="moviepane"><div class="section-head"><h3>PARA ASSISTIR</h3><span class="count">3 filmes</span></div><div class="movie-grid">
+<div id="watchlist" class="moviepane"><button class="primary-btn" data-add="movie">＋ Adicionar filme</button><div class="section-head"><h3>PARA ASSISTIR</h3><span class="count">3 filmes</span></div><div class="movie-grid">
 <div class="movie-card"><div class="poster p4">DUNE<br>PART TWO</div><div class="movie-title">Duna: Parte Dois</div><div class="movie-meta">2024 · Ficção</div></div>
 <div class="movie-card"><div class="poster p5">POOR<br>THINGS</div><div class="movie-title">Pobres Criaturas</div><div class="movie-meta">2023 · Drama</div></div>
 <div class="movie-card"><div class="poster p6">PAST<br>LIVES</div><div class="movie-title">Vidas Passadas</div><div class="movie-meta">2023 · Romance</div></div></div></div>
@@ -70,7 +84,7 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 </section>
 <section id="discover" class="page">
 <div class="eyebrow">EXPLORE</div><div class="h1">Descobrir</div>
-<input class="search" placeholder="Buscar séries e filmes..." />
+<input id="discoverSearch" class="search" placeholder="Buscar séries e filmes..." /><div class="action-row"><button class="small-btn" data-discover="popular">Mais populares</button><button class="small-btn" data-discover="rated">Mais bem avaliados</button><button class="small-btn" data-add="any">＋ Cadastro manual</button></div>
 <div class="chips"><button class="chip active">Em alta</button><button class="chip">Mais bem avaliados</button><button class="chip">Lançamentos</button><button class="chip">Drama</button><button class="chip">Ficção</button></div>
 <div class="feature"><strong>Encontre sua próxima história</strong><p>Explore títulos, conheça sinopses e adicione séries ou filmes à sua biblioteca pessoal.</p></div>
 <div class="section-head"><h3>POPULARES</h3><span class="count">Séries e filmes</span></div>
@@ -79,13 +93,25 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <section id="profile" class="page">
 <div class="eyebrow">SUA CONTA</div><div class="h1">Perfil</div>
 <div class="profile-cover"><div class="profile-avatar">J</div><button class="edit">Editar perfil</button></div>
-<div style="font-size:20px;font-weight:800">Meu perfil</div><div class="sub">@meuperfil · Sua coleção pessoal</div>
+<div style="font-size:20px;font-weight:800" id="profileName">Meu perfil</div><div class="sub" id="profileHandle">@meuperfil · Sua coleção pessoal</div>
 <div class="section-head"><h3>STATISTICS</h3><button class="muted-link" onclick="showStats()">Ver detalhes →</button></div>
-<div class="stat-grid"><div class="stat"><b>248</b><span>EPISÓDIOS ASSISTIDOS</span></div><div class="stat"><b>186h</b><span>EM SÉRIES</span></div><div class="stat"><b>42</b><span>FILMES ASSISTIDOS</span></div><div class="stat"><b>91h</b><span>EM FILMES</span></div></div>
+<div class="stat-grid">
+<div class="stat"><b id="statSeries">0</b><span>SÉRIES ACOMPANHADAS</span></div>
+<div class="stat"><b id="statCompleted">0</b><span>SÉRIES CONCLUÍDAS</span></div>
+<div class="stat"><b id="statEpisodes">0</b><span>EPISÓDIOS ASSISTIDOS</span></div>
+<div class="stat"><b id="statMovies">0</b><span>FILMES ASSISTIDOS</span></div>
+<div class="stat"><b id="statHours">0h</b><span>HORAS ASSISTIDAS</span></div></div>
 <div id="moreStats" class="panel hidden"><h3>SEU HISTÓRICO</h3><div class="sub">Atividade neste ano</div><p>Seu mês mais ativo: Outubro</p><p>Gênero mais assistido: Drama</p><p>Média das avaliações: 8,6/10</p><div class="bar"><i style="width:72%"></i></div></div>
 <div class="panel"><h3>MY COLLECTION</h3><div class="movie-grid"><div class="movie-card"><div class="poster p1">DARK</div><div class="movie-title">Dark</div></div><div class="movie-card"><div class="poster p2">THE BEAR</div><div class="movie-title">The Bear</div></div><div class="movie-card"><div class="poster p6">DUNE</div><div class="movie-title">Duna</div></div></div></div>
 <div class="panel"><h3>MY BADGES</h3><div class="chips"><span class="chip">Primeira série</span><span class="chip">50 episódios</span><span class="chip">Cinéfila</span></div></div>
-<div class="panel"><h3>CONFIGURAÇÕES</h3><div class="sub">Lembretes · Aparência · Privacidade · Backup</div></div>
+<div class="panel"><h3>CONFIGURAÇÕES</h3>
+<div class="settings-line"><span>Nome e avatar</span><button class="small-btn" id="editProfile">Editar</button></div>
+<div class="settings-line"><span>Lembretes</span><input type="checkbox" id="reminders"></div>
+<div class="settings-line"><span>Aparência</span><span class="sub">Tema escuro</span></div>
+<div class="settings-line"><span>Privacidade</span><span class="sub">Biblioteca pessoal</span></div>
+<div class="settings-line"><span>Backup / exportar</span><button class="small-btn" id="exportData">Exportar JSON</button></div>
+<div class="settings-line"><span>Importar backup</span><button class="small-btn" id="importData">Importar JSON</button></div>
+<input type="file" id="importFile" accept="application/json" class="hidden"></div>
 </section>
 
 </main>
@@ -96,13 +122,98 @@ main{padding:18px}.page{display:none}.page.active{display:block}.eyebrow{font-si
 <button class="nav" data-page="profile"><span class="ico">◉</span>Perfil</button>
 </nav>
 </div>
+
+<div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="modalTitle">Adicionar título</h2><button class="small-btn" id="closeModal">Fechar</button></div>
+<form id="titleForm">
+<label class="field-label">TIPO</label><select class="field" id="itemType"><option value="series">Série</option><option value="movie">Filme</option></select>
+<label class="field-label">NOME</label><input class="field" id="itemName" required placeholder="Nome do título">
+<label class="field-label">ANO</label><input class="field" id="itemYear" type="number" min="1888" max="2100" placeholder="Ano">
+<label class="field-label">GÊNERO</label><input class="field" id="itemGenre" placeholder="Gênero">
+<label class="field-label">SINOPSE</label><textarea class="field" id="itemSynopsis" rows="3" placeholder="Sinopse"></textarea>
+<label class="field-label">STATUS</label><select class="field" id="itemStatus"><option value="watching">Em acompanhamento</option><option value="planned">Quero assistir</option><option value="paused">Pausada</option><option value="completed">Concluída / Assistido</option><option value="dropped">Abandonada</option></select>
+<div id="seriesFields"><label class="field-label">TEMPORADA ATUAL</label><input class="field" id="itemSeason" type="number" min="1" value="1"><label class="field-label">PRÓXIMO EPISÓDIO</label><input class="field" id="itemEpisode" type="number" min="1" value="1"><label class="field-label">EPISÓDIOS PENDENTES</label><input class="field" id="itemPending" type="number" min="0" value="0"></div>
+<div id="movieFields" class="hidden"><label class="field-label">AVALIAÇÃO</label><div class="rating" id="ratingInput"><button type="button" data-star="1">★</button><button type="button" data-star="2">★</button><button type="button" data-star="3">★</button><button type="button" data-star="4">★</button><button type="button" data-star="5">★</button></div></div>
+<label class="field-label">CAPA (OPCIONAL)</label><input class="field" id="itemPoster" type="file" accept="image/*">
+<div class="modal-actions"><button type="button" class="small-btn" id="cancelModal">Cancelar</button><button type="submit" class="primary-btn" style="margin:0">Salvar título</button></div>
+</form></div></div>
+<div class="modal-backdrop" id="detailBackdrop"><div class="modal"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="detailTitle">Detalhes</h2><button class="small-btn" id="closeDetail">Fechar</button></div><div id="detailContent"></div></div></div>
+<input type="file" id="avatarFile" accept="image/*" class="hidden">
+
 <script>
-document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(b.dataset.page).classList.add('active');window.scrollTo(0,0)}));
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpane').forEach(x=>x.classList.add('hidden'));document.getElementById(b.dataset.tab).classList.remove('hidden')}));
-document.querySelectorAll('[data-movie]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-movie]').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.moviepane').forEach(x=>x.classList.add('hidden'));document.getElementById(b.dataset.movie).classList.remove('hidden')}));
-document.getElementById('startedToggle').addEventListener('click',()=>{let el=document.getElementById('startedRows');el.classList.toggle('hidden');document.getElementById('startedArrow').textContent=el.classList.contains('hidden')?'⌄':'⌃'});
-document.querySelectorAll('.check').forEach(b=>b.addEventListener('click',()=>{let row=b.closest('.series-row');let ep=row.querySelector('.episode');let pending=row.querySelector('.pending');if(ep&&pending){let m=ep.textContent.match(/T(\d+) · E(\d+)/);if(m){ep.textContent=`T${m[1]} · E${Number(m[2])+1}`;let n=Number((pending.textContent.match(/\d+/)||[1])[0]);pending.textContent=`${Math.max(0,n-1)} episódios pendentes`;b.textContent='✓';b.style.background='#173c36';b.style.borderColor='#367b68';}}else{b.textContent='✓';b.style.color='#48c79a';}}));
-function showStats(){document.getElementById('moreStats').classList.toggle('hidden')}
-document.querySelectorAll('.chip').forEach(c=>{if(c.tagName==='BUTTON')c.addEventListener('click',()=>{if(c.parentElement.classList.contains('chips')){c.parentElement.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));c.classList.add('active')}})});
+
+(()=>{
+const KEY='tella_library_v1';
+const seed={series:[
+{id:'s1',type:'series',name:'Dark',year:2017,genre:'Mistério',status:'watching',season:3,episode:5,pending:8,episodeTitle:'Vida e Morte',watched:0,minutes:60},
+{id:'s2',type:'series',name:'The Bear',year:2022,genre:'Drama',status:'watching',season:3,episode:2,pending:5,episodeTitle:'Next',watched:0,minutes:35},
+{id:'s3',type:'series',name:'The Last of Us',year:2023,genre:'Drama',status:'watching',season:1,episode:6,pending:3,episodeTitle:'Kin',watched:0,minutes:60},
+{id:'s4',type:'series',name:'Ruptura',year:2022,genre:'Ficção',status:'planned',season:1,episode:1,pending:0,watched:0,minutes:50},
+{id:'s5',type:'series',name:'Succession',year:2018,genre:'Drama',status:'planned',season:1,episode:1,pending:0,watched:0,minutes:60}],
+movies:[
+{id:'m1',type:'movie',name:'Duna: Parte Dois',year:2024,genre:'Ficção',status:'planned',minutes:166},
+{id:'m2',type:'movie',name:'Pobres Criaturas',year:2023,genre:'Drama',status:'planned',minutes:141},
+{id:'m3',type:'movie',name:'Vidas Passadas',year:2023,genre:'Romance',status:'planned',minutes:105},
+{id:'m4',type:'movie',favorite:true,name:'Interestelar',year:2014,genre:'Ficção',status:'completed',rating:5,minutes:169},
+{id:'m5',type:'movie',name:'Aftersun',year:2022,genre:'Drama',status:'completed',rating:4,minutes:102}],
+profile:{name:'Meu perfil',handle:'@meuperfil',avatarText:'J',avatarImage:''},history:[]};
+let data;try{data=JSON.parse(localStorage.getItem(KEY))||seed}catch(e){data=seed}
+let rating=0,editingId=null;
+const $=id=>document.getElementById(id), all=()=>[...data.series,...data.movies];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const label=s=>({watching:'Em acompanhamento',planned:'Quero assistir',paused:'Pausada',completed:'Concluída',dropped:'Abandonada'}[s]||s);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Armazenamento cheio. Use uma imagem menor para a capa.')}}
+function poster(x,cls='poster'){return x.poster?'<div class="'+cls+'"><img class="poster-img" src="'+x.poster+'" alt=""></div>':'<div class="'+cls+' p6">'+esc(x.name.toUpperCase())+'</div>'}
+function seriesRow(x){return '<div class="series-row">'+poster(x)+'<div class="info"><div class="name">'+esc(x.name)+'</div><div class="episode">T'+x.season+' · E'+x.episode+'</div><div class="ep-title">'+esc(x.episodeTitle||x.genre||'Série')+'</div><div class="pending">'+(x.pending||0)+' episódios pendentes</div><span class="badge-status">'+label(x.status)+'</span></div><button class="check" data-next="'+x.id+'">✓</button></div>'}
+function movieCard(x){return '<div class="movie-card" data-open="'+x.id+'">'+poster(x)+'<div class="movie-title">'+esc(x.name)+'</div><div class="movie-meta">'+esc(x.year||'')+' · '+esc(x.genre||'')+(x.rating?' · '+'★'.repeat(x.rating):'')+'</div></div>'}
+function render(){
+let watching=data.series.filter(x=>x.status==='watching'),planned=data.series.filter(x=>x.status==='planned');
+$('watchRows').innerHTML=watching.map(seriesRow).join('')||'<div class="empty-state">Nenhuma série em acompanhamento.</div>';
+$('watchCount').textContent=watching.length+' séries';$('startedCount').textContent=' · '+planned.length+' séries';
+$('startedRows').innerHTML=planned.map(x=>'<div class="series-row">'+poster(x)+'<div class="info"><div class="name">'+esc(x.name)+'</div><div class="episode">'+(x.year||'')+'</div><div class="ep-title">Ainda não comecei</div></div><button class="check" data-start="'+x.id+'">＋</button></div>').join('')||'<div class="empty-state">Nenhuma série nesta lista.</div>';
+let extra=$('seriesExtra');if(!extra){extra=document.createElement('div');extra.id='seriesExtra';$('watch').appendChild(extra)}
+extra.innerHTML=['paused','completed','dropped'].map(st=>{let a=data.series.filter(x=>x.status===st);return a.length?'<button class="accordion" data-acc="'+st+'">'+label(st)+' · '+a.length+'　⌄</button><div class="hidden" data-acc-content="'+st+'">'+a.map(seriesRow).join('')+'</div>':''}).join('');
+[['watchlist','planned'],['watched','completed'],['favorites','favorite']].forEach(([id,st])=>{let arr=st==='favorite'?data.movies.filter(x=>x.favorite):data.movies.filter(x=>x.status===st);let grid=$(id).querySelector('.movie-grid');if(grid)grid.innerHTML=arr.map(movieCard).join('')||'<div class="empty-state">Nenhum filme nesta seção.</div>'});
+$('statSeries').textContent=watching.length;$('statCompleted').textContent=data.series.filter(x=>x.status==='completed').length;
+$('statEpisodes').textContent=data.series.reduce((n,x)=>n+(x.watched||0),0);$('statMovies').textContent=data.movies.filter(x=>x.status==='completed').length;
+let minutes=data.series.reduce((n,x)=>n+(x.watched||0)*(x.minutes||45),0)+data.movies.filter(x=>x.status==='completed').reduce((n,x)=>n+(x.minutes||0),0);
+$('statHours').textContent=Math.round(minutes/60)+'h';
+$('profileName').textContent=data.profile.name;$('profileHandle').textContent=data.profile.handle+' · Sua coleção pessoal';
+document.querySelector('.avatar').textContent=data.profile.avatarText||'J';document.querySelector('.profile-avatar').textContent=data.profile.avatarText||'J';
+save();renderHistory();
+}
+function renderHistory(){let box=$('historyPanel');if(!box){box=document.createElement('div');box.id='historyPanel';box.className='panel';box.innerHTML='<h3>HISTÓRICO RECENTE</h3><div id="historyRows"></div>';$('profile').insertBefore(box,$('moreStats'))}
+$('historyRows').innerHTML=data.history.slice().reverse().map(h=>'<div class="settings-line"><span>'+esc(h.title)+' · '+esc(h.detail)+'</span><span class="sub">'+new Date(h.date).toLocaleDateString('pt-BR')+'</span></div>').join('')||'<div class="sub">O histórico aparecerá aqui quando você registrar episódios e filmes assistidos.</div>'}
+function openModal(type='series',item=null){editingId=item?.id||null;rating=item?.rating||0;$('itemType').value=item?.type||type;$('itemName').value=item?.name||'';$('itemYear').value=item?.year||'';$('itemGenre').value=item?.genre||'';$('itemSynopsis').value=item?.synopsis||'';$('itemStatus').value=item?.status||(type==='movie'?'planned':'watching');$('itemSeason').value=item?.season||1;$('itemEpisode').value=item?.episode||1;$('itemPending').value=item?.pending||0;$('seriesFields').classList.toggle('hidden',$('itemType').value!=='series');$('movieFields').classList.toggle('hidden',$('itemType').value!=='movie');$('modalTitle').textContent=item?'Editar título':'Adicionar título';document.querySelectorAll('[data-star]').forEach(b=>b.classList.toggle('selected',+b.dataset.star<=rating));$('modalBackdrop').classList.add('open')}
+function closeModal(){$('modalBackdrop').classList.remove('open');editingId=null}
+function closeDetail(){$('detailBackdrop').classList.remove('open')}
+function detail(id){let x=all().find(a=>a.id===id);if(!x)return;$('detailTitle').textContent=x.name;$('detailContent').innerHTML='<p class="sub">'+esc(x.year||'')+' · '+esc(x.genre||'')+'</p><p>'+esc(x.synopsis||'Sinopse não cadastrada.')+'</p><p><span class="badge-status">'+label(x.status)+'</span></p>'+(x.type==='series'?'<div class="panel"><h3>PROGRESSO</h3>Temporada '+x.season+' · Episódio '+x.episode+'<p>'+x.watched+' episódios assistidos · '+x.pending+' pendentes</p><button class="primary-btn" id="detailNext">Marcar episódio como assistido</button></div>':'<div class="panel"><h3>SUA AVALIAÇÃO</h3>'+'★'.repeat(x.rating||0)+'☆'.repeat(5-(x.rating||0))+'</div>')+'<div class="action-row"><button class="small-btn" id="detailEdit">Editar</button><button class="small-btn" id="detailDelete">Excluir</button></div>';
+$('detailBackdrop').classList.add('open');$('detailEdit').onclick=()=>{closeDetail();openModal(x.type,x)};$('detailDelete').onclick=()=>{if(confirm('Excluir '+x.name+'?')){data.series=data.series.filter(a=>a.id!==id);data.movies=data.movies.filter(a=>a.id!==id);closeDetail();render()}};if($('detailNext'))$('detailNext').onclick=()=>{advance(x);detail(id)}}
+function advance(x){x.watched=(x.watched||0)+1;x.history=x.history||[];let date=new Date().toISOString();x.history.push(date);if(x.pending>0)x.pending--;if(x.pending===0&&confirm('Você chegou ao fim dos episódios cadastrados. Marcar como concluída?'))x.status='completed';else x.episode++;data.history.push({title:x.name,detail:'T'+x.season+' · E'+(x.episode-1),date});render()}
+document.addEventListener('click',e=>{
+let a=e.target.closest('[data-add]');if(a){openModal(a.dataset.add==='movie'?'movie':'series');return}
+let n=e.target.closest('[data-next]');if(n){let x=data.series.find(x=>x.id===n.dataset.next);if(x)advance(x);return}
+let st=e.target.closest('[data-start]');if(st){let x=data.series.find(x=>x.id===st.dataset.start);if(x){x.status='watching';render()}return}
+let c=e.target.closest('[data-open]');if(c){detail(c.dataset.open);return}
+let ac=e.target.closest('[data-acc]');if(ac){document.querySelector('[data-acc-content="'+ac.dataset.acc+'"]').classList.toggle('hidden');return}
+let star=e.target.closest('[data-star]');if(star){rating=+star.dataset.star;document.querySelectorAll('[data-star]').forEach(b=>b.classList.toggle('selected',+b.dataset.star<=rating))}
+});
+$('closeModal').onclick=$('cancelModal').onclick=closeModal;$('closeDetail').onclick=closeDetail;
+$('itemType').onchange=()=>{$('seriesFields').classList.toggle('hidden',$('itemType').value!=='series');$('movieFields').classList.toggle('hidden',$('itemType').value!=='movie')};
+$('titleForm').onsubmit=async e=>{e.preventDefault();let type=$('itemType').value,file=$('itemPoster').files[0],poster='';if(file)poster=await new Promise(resolve=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(file)});
+let old=all().find(x=>x.id===editingId),item={...(old||{}),id:editingId||'t'+Date.now(),type,name:$('itemName').value.trim(),year:+$('itemYear').value||'',genre:$('itemGenre').value.trim(),synopsis:$('itemSynopsis').value.trim(),status:$('itemStatus').value,season:+$('itemSeason').value||1,episode:+$('itemEpisode').value||1,pending:+$('itemPending').value||0,rating:type==='movie'?rating:0,poster:poster||old?.poster||'',watched:old?.watched||0,minutes:old?.minutes||(type==='movie'?110:45),history:old?.history||[]};
+data.series=data.series.filter(x=>x.id!==editingId);data.movies=data.movies.filter(x=>x.id!==editingId);(type==='series'?data.series:data.movies).push(item);closeModal();render()};
+$('startedToggle').onclick=()=>{$('startedRows').classList.toggle('hidden');$('startedArrow').textContent=$('startedRows').classList.contains('hidden')?'⌄':'⌃'};
+$('editProfile').onclick=()=>{let n=prompt('Nome do perfil:',data.profile.name);if(n===null)return;data.profile.name=n.trim()||'Meu perfil';let h=prompt('Nome de usuário:',data.profile.handle);if(h!==null)data.profile.handle=h.trim()||'@meuperfil';let av=prompt('Letra do avatar:',data.profile.avatarText);if(av!==null)data.profile.avatarText=av.slice(0,2).toUpperCase();render()};
+$('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tella-backup.json';a.click();URL.revokeObjectURL(url)};
+$('importData').onclick=()=>$('importFile').click();$('importFile').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.series)||!Array.isArray(d.movies))throw 0;data=d;render();alert('Biblioteca importada.')}catch(_){alert('Arquivo de backup inválido.')}};r.readAsText(f)};
+$('discoverSearch').oninput=()=>{let q=$('discoverSearch').value.toLowerCase();document.querySelectorAll('#discover .movie-card').forEach(c=>c.style.display=c.textContent.toLowerCase().includes(q)?'':'none')};
+document.querySelectorAll('[data-discover]').forEach(b=>b.onclick=()=>alert('A busca de catálogo, popularidade e avaliações reais será ativada na integração com a API de títulos.'));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tabpane').forEach(x=>x.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden')}));
+document.querySelectorAll('[data-movie]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-movie]').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.moviepane').forEach(x=>x.classList.add('hidden'));$(b.dataset.movie).classList.remove('hidden')}));
+document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(b.dataset.page).classList.add('active');window.scrollTo(0,0)}));
+render();
+})();
+
 </script>
 </body></html>
