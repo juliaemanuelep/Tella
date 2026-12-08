@@ -680,8 +680,6 @@ private fun MovieGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
     }
 }
 
-private data class CatalogShow(val id: Int, val name: String, val year: Int, val genres: String, val posterUrl: String, val summary: String, val type: String = "series", val source: String = "tvmaze")
-
 @Composable
 private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (String) -> Unit, tmdbApiKey: String,
     onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit, onAddCatalog: (CatalogShow) -> Unit) {
@@ -886,84 +884,6 @@ private fun CatalogResultRow(show: CatalogShow, alreadyAdded: Boolean, onAdd: ()
         }
     }
     HorizontalDivider(color = Line)
-}
-
-private fun searchTvMaze(query: String): List<CatalogShow> {
-    val encoded = java.net.URLEncoder.encode(query, "UTF-8")
-    val connection = java.net.URL("https://api.tvmaze.com/search/shows?q=$encoded").openConnection() as java.net.HttpURLConnection
-    connection.connectTimeout = 10000
-    connection.readTimeout = 10000
-    connection.requestMethod = "GET"
-    return try {
-        val response = connection.inputStream.bufferedReader().use { it.readText() }
-        val array = JSONArray(response)
-        buildList {
-            for (i in 0 until array.length()) {
-                val show = array.getJSONObject(i).optJSONObject("show") ?: continue
-                val image = show.optJSONObject("image")
-                val premiered = show.optString("premiered")
-                val genresArray = show.optJSONArray("genres") ?: JSONArray()
-                val genres = (0 until genresArray.length()).map { genresArray.optString(it) }.joinToString(", ")
-                val rawSummary = show.optString("summary")
-                val summary = rawSummary.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
-                add(CatalogShow(
-                    id = show.optInt("id"),
-                    name = show.optString("name"),
-                    year = premiered.take(4).toIntOrNull() ?: 0,
-                    genres = genres,
-                    posterUrl = image?.optString("medium").orEmpty().ifBlank { image?.optString("original").orEmpty() },
-                    summary = summary,
-                    type = "series",
-                    source = "tvmaze"
-                ))
-            }
-        }
-    } finally {
-        connection.disconnect()
-    }
-}
-
-
-private fun searchTmdbMovies(query: String, apiKey: String): List<CatalogShow> {
-    require(apiKey.isNotBlank()) { "Chave do TMDB não configurada" }
-    val encoded = java.net.URLEncoder.encode(query, "UTF-8")
-    val key = java.net.URLEncoder.encode(apiKey, "UTF-8")
-    val url = "https://api.themoviedb.org/3/search/movie?api_key=$key&language=pt-BR&query=$encoded&include_adult=false"
-    val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-    connection.connectTimeout = 12000
-    connection.readTimeout = 12000
-    connection.requestMethod = "GET"
-    return try {
-        val responseCode = connection.responseCode
-        if (responseCode !in 200..299) throw IllegalStateException("TMDB respondeu com código $responseCode")
-        val response = connection.inputStream.bufferedReader().use { it.readText() }
-        val array = JSONObject(response).optJSONArray("results") ?: JSONArray()
-        val genres = mapOf(28 to "Ação", 12 to "Aventura", 16 to "Animação", 35 to "Comédia", 80 to "Crime",
-            99 to "Documentário", 18 to "Drama", 10751 to "Família", 14 to "Fantasia", 36 to "História",
-            27 to "Terror", 10402 to "Música", 9648 to "Mistério", 10749 to "Romance", 878 to "Ficção científica",
-            10770 to "Cinema TV", 53 to "Suspense", 10752 to "Guerra", 37 to "Faroeste")
-        buildList {
-            for (i in 0 until array.length()) {
-                val movie = array.getJSONObject(i)
-                val date = movie.optString("release_date")
-                val genreIds = movie.optJSONArray("genre_ids") ?: JSONArray()
-                val genreNames = (0 until genreIds.length()).mapNotNull { genres[genreIds.optInt(it)] }.distinct().joinToString(", ")
-                val poster = movie.optString("poster_path")
-                add(CatalogShow(
-                    id = movie.optInt("id"),
-                    name = movie.optString("title"),
-                    year = date.take(4).toIntOrNull() ?: 0,
-                    genres = genreNames,
-                    posterUrl = if (poster.isNotBlank() && poster != "null") "https://image.tmdb.org/t/p/w500$poster" else "",
-                    summary = movie.optString("overview"),
-                    type = "movie",
-                    source = "tmdb"
-                ))
-            }
-        }
-    } finally {
-        connection.disconnect()
-    }
 }
 
 private fun statusText(status: String): String = when (status) {
