@@ -450,7 +450,11 @@ private fun TellaApp() {
                             Switch(
                                 checked = item.releaseAlertsEnabled,
                                 onCheckedChange = { enabled ->
-                                    updateReminderTitle(context, titles, item, item.copy(releaseAlertsEnabled = enabled)) { selected = it }
+                                    val index = titles.indexOfFirst { it.id == item.id }
+                                    if (index >= 0) {
+                                        titles[index] = item.copy(releaseAlertsEnabled = enabled)
+                                        selected = titles[index]
+                                    }
                                 },
                                 colors = SwitchDefaults.colors(checkedThumbColor = Blue, checkedTrackColor = BlueDark)
                             )
@@ -464,7 +468,14 @@ private fun TellaApp() {
                             horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
                                 Text("Ativar lembrete", color = Txt, fontSize = 13.sp)
-                                Text(if (item.reminderEnabled) "Aviso programado" else "Desativado", color = Muted, fontSize = 11.sp)
+                                Text(
+                                    when {
+                                        !item.reminderEnabled -> "Desativado"
+                                        item.reminderAtMillis - item.reminderLeadMinutes.toLong() * 60_000L <= System.currentTimeMillis() -> "Horário do lembrete já passou"
+                                        else -> "Aviso programado"
+                                    },
+                                    color = Muted, fontSize = 11.sp
+                                )
                             }
                             Switch(
                                 checked = item.reminderEnabled,
