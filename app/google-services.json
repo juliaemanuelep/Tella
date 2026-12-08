@@ -4,14 +4,44 @@
     "project_id": "tella-4cf1b",
     "storage_bucket": "tella-4cf1b.firebasestorage.app"
   },
-  "client": [{
-    "client_info": {
-      "mobilesdk_app_id": "1:289876177336:android:73122dfd301c56068b5f4d",
-      "android_client_info": {"package_name": "com.juliaemanuelep.tella"}
-    },
-    "oauth_client": [],
-    "api_key": [{"current_key": "AIzaSyCJqk81FOFiP0_GXTyyGyDFyWRANPuqeEk"}],
-    "services": {"appinvite_service": {"other_platform_oauth_client": []}}
-  }],
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:289876177336:android:73122dfd301c56068b5f4d",
+        "android_client_info": {
+          "package_name": "com.juliaemanuelep.tella"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "289876177336-gtoopurtndp090qm8aainuj3gma8e1a7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.juliaemanuelep.tella",
+            "certificate_hash": "469a440650d3cf05b4c8b2098630146dd9511153"
+          }
+        },
+        {
+          "client_id": "289876177336-ek38tq0sat1bdnh8lhcfctiedd9h4c8j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCJqk81FOFiP0_GXTyyGyDFyWRANPuqeEk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "289876177336-ek38tq0sat1bdnh8lhcfctiedd9h4c8j.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
   "configuration_version": "1"
 }
