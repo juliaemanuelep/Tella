@@ -220,6 +220,8 @@ private fun TellaApp() {
                     Text("CATÁLOGO DE FILMES", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     OutlinedTextField(apiKeyDraft, { apiKeyDraft = it.trim() }, modifier = Modifier.fillMaxWidth(), label = { Text("Chave da API TMDB") }, placeholder = { Text("Cole sua chave aqui") }, singleLine = true)
                     Text("A chave gratuita do TMDB habilita a busca de filmes com capas, ano, gêneros e sinopse.", color = Muted, fontSize = 11.sp)
+                    Divider(color = Line)
+                    Text("TELLA ${BuildConfig.VERSION_NAME}", color = Muted, fontSize = 11.sp)
                 }
             },
             confirmButton = { TextButton(onClick = {
