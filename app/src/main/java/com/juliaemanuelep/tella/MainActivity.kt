@@ -759,6 +759,7 @@ private fun MovieGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
 private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (String) -> Unit, tmdbApiKey: String,
     onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit, onAddCatalog: (CatalogShow) -> Unit) {
     var catalogType by remember { mutableStateOf("series") }
+    var seriesFilter by remember { mutableStateOf("all") }
     var results by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
     var suggestions by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
@@ -805,6 +806,13 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
         FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") })
         FilterChip(selected = catalogType == "movie", onClick = { catalogType = "movie"; results = emptyList(); error = "" }, label = { Text("Filmes") })
     }
+    if (catalogType == "series") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
+            FilterChip(selected = seriesFilter == "all", onClick = { seriesFilter = "all" }, label = { Text("Todas") })
+            FilterChip(selected = seriesFilter == "anime", onClick = { seriesFilter = "anime" }, label = { Text("Animes") })
+            FilterChip(selected = seriesFilter == "reality", onClick = { seriesFilter = "reality" }, label = { Text("Reality shows") })
+        }
+    }
     if (search.trim().length >= 2) {
         SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes")
         if (loading) {
@@ -814,7 +822,18 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
         } else if (results.isEmpty()) {
             EmptyState(if (catalogType == "series") "Nenhuma série encontrada no catálogo." else "Nenhum filme encontrado no catálogo.")
         } else {
-            results.forEach { show ->
+            val visibleResults = if (catalogType == "series") results.filter { show ->
+                when (seriesFilter) {
+                    "anime" -> show.genres.contains("Anime", ignoreCase = true)
+                    "reality" -> show.format.equals("Reality", ignoreCase = true)
+                    else -> true
+                }
+            } else results
+            if (visibleResults.isEmpty()) EmptyState(when (seriesFilter) {
+                "anime" -> "Nenhum anime encontrado nesta busca."
+                "reality" -> "Nenhum reality show encontrado nesta busca."
+                else -> "Nenhum título encontrado."
+            }) else visibleResults.forEach { show ->
                 CatalogResultRow(show, titles.any { it.catalogId == show.id && it.catalogSource == show.source } || (show.source == "tvmaze" && titles.any { it.type == "series" && it.catalogId == show.id && it.catalogSource.isBlank() }), { onAddCatalog(show) })
             }
         }
@@ -827,7 +846,18 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
         } else if (suggestions.isEmpty()) {
             EmptyState("Nenhuma sugestão disponível no momento.")
         } else {
-            suggestions.forEach { show ->
+            val visibleSuggestions = if (catalogType == "series") suggestions.filter { show ->
+                when (seriesFilter) {
+                    "anime" -> show.genres.contains("Anime", ignoreCase = true)
+                    "reality" -> show.format.equals("Reality", ignoreCase = true)
+                    else -> true
+                }
+            } else suggestions
+            if (visibleSuggestions.isEmpty()) EmptyState(when (seriesFilter) {
+                "anime" -> "Nenhum anime disponível nas sugestões atuais."
+                "reality" -> "Nenhum reality show disponível nas sugestões atuais."
+                else -> "Nenhuma sugestão disponível."
+            }) else visibleSuggestions.forEach { show ->
                 val alreadyAdded = titles.any { it.catalogId == show.id && it.catalogSource == show.source } ||
                     (show.source == "tvmaze" && titles.any { it.type == "series" && it.catalogId == show.id && it.catalogSource.isBlank() })
                 CatalogResultRow(show, alreadyAdded) { onAddCatalog(show) }
