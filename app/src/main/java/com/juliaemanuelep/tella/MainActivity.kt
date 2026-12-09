@@ -972,138 +972,79 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
     showRecentHistory: Boolean, onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit,
     onEpisode: (Int, List<TellaEpisode>) -> Unit,
     onRuntimeSync: (Int, List<TellaEpisode>) -> Unit, onAdd: () -> Unit) {
+    val pageBg = Color(0xFFF3F3F1)
+    val cardBg = Color.White
+    val ink = Color(0xFF252525)
+    val secondary = Color(0xFF777777)
+    val accent = Color(0xFFE2D65A)
     var catalogEpisodes by remember { mutableStateOf<Map<Int, List<TellaEpisode>>>(emptyMap()) }
 
     LaunchedEffect(titles.map { it.id to it.catalogId }) {
         val catalogSeries = titles.filter { it.type == "series" && it.catalogSource == "tvmaze" && it.catalogId > 0 }
         val loaded = withContext(Dispatchers.IO) {
-            catalogSeries.associate { item ->
-                item.id to runCatching { getTvMazeEpisodes(item.catalogId) }.getOrDefault(emptyList())
-            }
+            catalogSeries.associate { item -> item.id to runCatching { getTvMazeEpisodes(item.catalogId) }.getOrDefault(emptyList()) }
         }
         catalogEpisodes = loaded
-        catalogSeries.forEach { item ->
-            loaded[item.id]?.takeIf { it.isNotEmpty() }?.let { onRuntimeSync(item.id, it) }
-        }
+        catalogSeries.forEach { item -> loaded[item.id]?.takeIf { it.isNotEmpty() }?.let { onRuntimeSync(item.id, it) } }
     }
-
-    fun advance(item: TellaTitle) {
-        onEpisode(item.id, catalogEpisodes[item.id].orEmpty())
-    }
+    fun advance(item: TellaTitle) { onEpisode(item.id, catalogEpisodes[item.id].orEmpty()) }
 
     @Composable
-    fun seriesGroup(title: String, subtitle: String, items: List<TellaTitle>, planned: Boolean = false) {
-        Column(
-            Modifier.fillMaxWidth()
-                .padding(top = 17.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFF101722))
-                .border(1.dp, Color(0xFF202D3D), RoundedCornerShape(18.dp))
-                .padding(horizontal = 13.dp, vertical = 12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 7.dp)) {
-                Box(Modifier.width(3.dp).height(28.dp).clip(RoundedCornerShape(4.dp)).background(Blue))
-                Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                    Text(title, color = Txt, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
-                    Text(subtitle, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
+    fun section(label: String, items: List<TellaTitle>, planned: Boolean = false) {
+        Text(label, color = secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 17.dp, bottom = 8.dp))
+        if (items.isEmpty()) {
+            Text(if (planned) "Suas séries para começar aparecerão aqui." else "Nenhuma série nesta seção.",
+                color = secondary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 5.dp))
+        } else items.forEachIndexed { index, item ->
+            Row(Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(4.dp)).background(cardBg)
+                .clickable { onOpen(item) }.padding(horizontal = 9.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Poster(item.name, Modifier.width(68.dp).fillMaxHeight(), item.posterUrl)
+                Column(Modifier.weight(1f).padding(start = 10.dp, end = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(item.name, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("S%02d | E%02d".format(item.season.coerceAtLeast(1), item.episode.coerceAtLeast(1)),
+                        color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    releaseInfo[item.id]?.date?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, color = secondary, fontSize = 9.sp)
+                    }
                 }
-                Text(items.size.toString().padStart(2, '0'), color = Color(0xFF91BFFF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (planned) {
+                    Text("＋", color = secondary, fontSize = 23.sp, modifier = Modifier.clickable {
+                        val position = titles.indexOfFirst { it.id == item.id }
+                        if (position >= 0) titles[position] = titles[position].copy(status = "watching")
+                    }.padding(horizontal = 7.dp))
+                } else Text("✓", color = secondary, fontSize = 19.sp,
+                    modifier = Modifier.clickable { advance(item) }.padding(horizontal = 7.dp))
             }
-            if (items.isEmpty()) {
-                Text(if (planned) "Suas próximas séries aparecerão aqui." else "Nenhuma série nesta seção.",
-                    color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 15.dp))
-            } else {
-                items.forEachIndexed { index, item ->
-                    SeriesRow(item, { onOpen(item) }, {
-                        if (planned) {
-                            val position = titles.indexOfFirst { it.id == item.id }
-                            if (position >= 0) titles[position] = titles[position].copy(status = "watching")
-                        } else advance(item)
-                    }, releaseInfo[item.id])
-                    if (index != items.lastIndex) HorizontalDivider(
-                        color = Color(0xFF263548),
-                        modifier = Modifier.padding(start = 61.dp),
-                        thickness = 0.7.dp
-                    )
+            if (index != items.lastIndex) Spacer(Modifier.height(5.dp))
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(pageBg).padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth().background(cardBg), verticalAlignment = Alignment.CenterVertically) {
+            listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING").forEach { (key, label) ->
+                Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 13.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(label, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(11.dp))
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (tab == key) accent else Color.Transparent))
                 }
             }
         }
-    }
-
-    PageTitle("Séries", "SUA BIBLIOTECA")
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF111A27))
-            .border(1.dp, Color(0xFF26364B), RoundedCornerShape(14.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING").forEach { (key, label) ->
-            Box(
-                Modifier.weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (tab == key) Color(0xFF1A3B63) else Color.Transparent)
-                    .clickable { onTab(key) }
-                    .padding(vertical = 11.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(label, color = if (tab == key) Color(0xFFDCEBFF) else Muted,
-                    fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
-            }
+        if (showRecentHistory) {
+            val recent = titles.filter { it.type == "series" && it.lastWatchedAt > 0L }
+                .sortedByDescending { it.lastWatchedAt }.take(6)
+            section("LAST WATCHED", recent)
         }
-    }
-
-    if (showRecentHistory) {
-        val recent = titles.filter { it.type == "series" && it.lastWatchedAt > 0L }
-            .sortedByDescending { it.lastWatchedAt }.take(6)
-        seriesGroup("ÚLTIMOS ASSISTIDOS", "Atividade recente", recent)
-    }
-
-    if (tab == "watching") {
-        val watching = titles.filter { it.type == "series" && it.status == "watching" }
-        val planned = titles.filter { it.type == "series" && it.status == "planned" }
-        seriesGroup("EM ANDAMENTO", "Continue de onde parou", watching)
-        seriesGroup("PARA COMEÇAR", "Séries na sua lista", planned, planned = true)
-    } else {
-        val upcoming = titles.filter { it.type == "series" && it.status != "completed" && releaseInfo.containsKey(it.id) }
-            .sortedBy { releaseInfo[it.id]?.date.orEmpty() }
-        seriesGroup("PRÓXIMOS EPISÓDIOS", "Retornos e estreias confirmadas", upcoming)
-    }
-}
-
-@Composable
-private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit, releaseInfo: TellaReleaseInfo? = null) {
-    Row(
-        Modifier.fillMaxWidth()
-            .height(78.dp)
-            .clickable(onClick = onOpen)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Poster(item.name, Modifier.width(47.dp).height(64.dp), item.posterUrl)
-        Column(
-            Modifier.weight(1f).padding(start = 12.dp, end = 7.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Text(item.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                "T%02d  ·  E%02d".format(item.season.coerceAtLeast(1), item.episode.coerceAtLeast(1)),
-                color = Color(0xFF9FC8FF), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
-            )
-        }
-        Box(
-            Modifier.size(30.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF172B43))
-                .border(1.dp, Color(0xFF34577E), CircleShape)
-                .clickable(onClick = onAction),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(if (item.status == "planned") "+" else "✓",
-                color = Color(0xFF9BCBFF), fontSize = if (item.status == "planned") 20.sp else 15.sp,
-                fontWeight = FontWeight.Bold)
+        if (tab == "watching") {
+            section("WATCH NEXT", titles.filter { it.type == "series" && it.status == "watching" })
+            section("HAVEN'T STARTED", titles.filter { it.type == "series" && it.status == "planned" }, planned = true)
+        } else {
+            val upcoming = titles.filter { it.type == "series" && it.status != "completed" && releaseInfo.containsKey(it.id) }
+                .sortedBy { releaseInfo[it.id]?.date.orEmpty() }
+            section("UPCOMING EPISODES", upcoming)
         }
     }
 }
