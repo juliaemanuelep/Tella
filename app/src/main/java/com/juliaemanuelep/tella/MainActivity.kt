@@ -271,11 +271,12 @@ private fun TellaApp() {
                         .verticalScroll(mainScrollState)
                         .padding(horizontal = 18.dp, vertical = 18.dp)) {
                         when (page) {
-                            "series" -> SeriesScreen(titles, seriesTab, releaseInfo, showRecentHistory, { seriesTab = it }, { selected = it }, { id, seasonCounts ->
+                            "series" -> SeriesScreen(titles, seriesTab, releaseInfo, showRecentHistory, { seriesTab = it }, { selected = it }, { id, episodes ->
                                 val index = titles.indexOfFirst { it.id == id }
                                 if (index >= 0) {
                                     val old = titles[index]
-                                    val updated = advanceSeriesEpisode(old, seasonCounts)
+                                    val counts = episodes.groupBy { it.season }.mapValues { (_, list) -> list.maxOfOrNull { it.number } ?: 0 }
+                                    val updated = syncWatchedRuntime(advanceSeriesEpisode(old, counts), episodes)
                                     if (updated != old) titles[index] = updated
                                 }
                             }) { showAdd = true }
@@ -489,26 +490,36 @@ private fun TellaApp() {
                         SeriesDetailScreen(
                 item = titles.firstOrNull { it.id == item.id } ?: item,
                 onBack = { selected = null },
-                onAdvance = { counts ->
+                onAdvance = { episodes ->
                     val index = titles.indexOfFirst { it.id == item.id }
                     if (index >= 0) {
                         val old = titles[index]
-                        val updated = advanceSeriesEpisode(old, counts)
+                        val counts = episodes.groupBy { it.season }.mapValues { (_, list) -> list.maxOfOrNull { it.number } ?: 0 }
+                        val updated = syncWatchedRuntime(advanceSeriesEpisode(old, counts), episodes)
                         if (updated != old) {
                             titles[index] = updated
                             selected = updated
                         }
                     }
                 },
-                onMarkSeasonWatched = { season, counts ->
+                onMarkSeasonWatched = { season, episodes ->
                     val index = titles.indexOfFirst { it.id == item.id }
                     if (index >= 0) {
                         val old = titles[index]
-                        val updated = markSeasonWatched(old, season, counts)
+                        val counts = episodes.groupBy { it.season }.mapValues { (_, list) -> list.maxOfOrNull { it.number } ?: 0 }
+                        val updated = syncWatchedRuntime(markSeasonWatched(old, season, counts), episodes)
                         if (updated != old) {
                             titles[index] = updated
                             selected = updated
                         }
+                    }
+                },
+                onRuntimeSync = { episodes ->
+                    val index = titles.indexOfFirst { it.id == item.id }
+                    if (index >= 0) {
+                        val updated = syncWatchedRuntime(titles[index], episodes)
+                        if (updated != titles[index]) titles[index] = updated
+                        selected = updated
                     }
                 },
                 onStatusChange = { status ->
@@ -767,8 +778,9 @@ private fun SectionHeader(title: String, count: String = "") {
 private fun SeriesDetailScreen(
     item: TellaTitle,
     onBack: () -> Unit,
-    onAdvance: (Map<Int, Int>) -> Unit,
-    onMarkSeasonWatched: (Int, Map<Int, Int>) -> Unit,
+    onAdvance: (List<TellaEpisode>) -> Unit,
+    onMarkSeasonWatched: (Int, List<TellaEpisode>) -> Unit,
+    onRuntimeSync: (List<TellaEpisode>) -> Unit,
     onStatusChange: (String) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
@@ -796,6 +808,9 @@ private fun SeriesDetailScreen(
     }
 
     val seasonCounts = episodes.groupBy { it.season }.mapValues { (_, list) -> list.maxOfOrNull { it.number } ?: 0 }
+    LaunchedEffect(episodes, item.watched, item.watchedMinutes) {
+        if (episodes.isNotEmpty() && item.watched > 0) onRuntimeSync(episodes)
+    }
     val seasons = episodes.map { it.season }.distinct().sorted()
     val visibleEpisodes = episodes.filter { it.season == selectedSeason }.sortedBy { it.number }
 
@@ -869,7 +884,7 @@ private fun SeriesDetailScreen(
                 seasonCounts[selectedSeason] != null
             if (canMarkSeason) {
                 TextButton(
-                    onClick = { onMarkSeasonWatched(selectedSeason, seasonCounts) },
+                    onClick = { onMarkSeasonWatched(selectedSeason, episodes) },
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text("Marcar temporada como assistida", color = Blue,
@@ -921,7 +936,7 @@ private fun SeriesDetailScreen(
             color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
         Text("Temporada atual: ${item.season} · Próximo episódio: ${item.episode}",
             color = Txt, fontSize = 13.sp)
-        Button(onClick = { onAdvance(emptyMap()) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        Button(onClick = { onAdvance(episodes) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
             Text("Marcar próximo episódio como assistido")
         }
@@ -935,21 +950,21 @@ private fun SeriesDetailScreen(
 @Composable
 private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, releaseInfo: Map<Int, TellaReleaseInfo>,
     showRecentHistory: Boolean, onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit,
-    onEpisode: (Int, Map<Int, Int>) -> Unit, onAdd: () -> Unit) {
-    var seasonEpisodeCounts by remember { mutableStateOf<Map<Int, Map<Int, Int>>>(emptyMap()) }
+    onEpisode: (Int, List<TellaEpisode>) -> Unit, onAdd: () -> Unit) {
+    var catalogEpisodes by remember { mutableStateOf<Map<Int, List<TellaEpisode>>>(emptyMap()) }
 
     LaunchedEffect(titles.map { it.id to it.catalogId }) {
         val catalogSeries = titles.filter { it.type == "series" && it.catalogSource == "tvmaze" && it.catalogId > 0 }
         val loaded = withContext(Dispatchers.IO) {
             catalogSeries.associate { item ->
-                item.id to runCatching { getTvMazeSeasonEpisodeCounts(item.catalogId) }.getOrDefault(emptyMap())
+                item.id to runCatching { getTvMazeEpisodes(item.catalogId) }.getOrDefault(emptyList())
             }
         }
-        seasonEpisodeCounts = loaded
+        catalogEpisodes = loaded
     }
 
     fun advance(item: TellaTitle) {
-        onEpisode(item.id, seasonEpisodeCounts[item.id].orEmpty())
+        onEpisode(item.id, catalogEpisodes[item.id].orEmpty())
     }
 
     if (showRecentHistory) {
@@ -1431,7 +1446,7 @@ private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, l
 @Composable
 private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit, onFavoriteChange: (TellaTitle, Boolean) -> Unit) {
     val stats = calculateLibraryStats(titles)
-    val totalWatchedMinutes = stats.watchedEpisodes * 45
+    val totalWatchedMinutes = stats.watchedMinutes
     val watchedMonths = totalWatchedMinutes / (60 * 24 * 30)
     val watchedDays = (totalWatchedMinutes % (60 * 24 * 30)) / (60 * 24)
     val watchedHours = (totalWatchedMinutes % (60 * 24)) / 60
@@ -1599,8 +1614,8 @@ private fun StatisticsScreen(titles: List<TellaTitle>, onBack: () -> Unit, onOpe
         .background(Brush.linearGradient(listOf(Color(0xFF142B48), Color(0xFF351D32)))).padding(20.dp)) {
         Text("SUA VIDA NA FRENTE DA TV", color = Color(0xFF9BC7FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text(stats.estimatedHours.toString() + " horas", color = Txt, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 10.dp))
-        Text(stats.watchedEpisodes.toString() + " episódios · " + stats.completedMovies + " filmes", color = Color(0xFFC4CEDB), fontSize = 14.sp)
-        Text("Estimativa baseada em 45 minutos por episódio e 110 minutos por filme.", color = Color(0xFFD6DCE6), fontSize = 10.sp, modifier = Modifier.padding(top = 18.dp))
+        Text(stats.watchedEpisodes.toString() + " episódios assistidos", color = Color(0xFFC4CEDB), fontSize = 14.sp)
+        Text("Tempo calculado pela duração real dos episódios cadastrados no catálogo.", color = Color(0xFFD6DCE6), fontSize = 10.sp, modifier = Modifier.padding(top = 18.dp))
     }
     SectionHeader("ATIVIDADE")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1626,7 +1641,7 @@ private fun StatisticsScreen(titles: List<TellaTitle>, onBack: () -> Unit, onOpe
         activity.count { it.lastWatchedAt in start until end }
     }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(14.dp)) {
-        Text(if (chartMode == "Registros") counts.sum().toString() + " registros nos últimos 7 dias" else stats.estimatedHours.toString() + "h estimadas no total",
+        Text(if (chartMode == "Registros") counts.sum().toString() + " registros nos últimos 7 dias" else (stats.watchedMinutes / 60).toString() + "h de séries assistidas",
             color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth().height(112.dp).padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
             val labels = listOf("7d", "6d", "5d", "4d", "3d", "2d", "Hoje")
