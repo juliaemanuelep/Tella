@@ -340,7 +340,8 @@ private fun TellaApp() {
                     Column(Modifier.weight(1f).fillMaxWidth()
                         .nestedScroll(historyPullConnection)
                         .verticalScroll(mainScrollState)
-                        .padding(horizontal = 18.dp, vertical = 18.dp)) {
+                        .padding(horizontal = if (page == "series") 0.dp else 18.dp,
+                            vertical = if (page == "series") 0.dp else 18.dp)) {
                         when (page) {
                             "series" -> SeriesScreen(titles, seriesTab, releaseInfo, showRecentHistory, { seriesTab = it }, { selected = it }, { id, episodes ->
                                 val index = titles.indexOfFirst { it.id == id }
@@ -969,15 +970,15 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
     @Composable
     fun section(label: String, items: List<TellaTitle>, planned: Boolean = false) {
         Text(label, color = secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 17.dp, bottom = 8.dp))
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 15.dp, bottom = 8.dp))
         if (items.isEmpty()) {
             Text(if (planned) "Suas séries para começar aparecerão aqui." else "Nenhuma série nesta seção.",
                 color = secondary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 5.dp))
         } else items.forEachIndexed { index, item ->
-            Row(Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(4.dp)).background(cardBg)
+            Row(Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(5.dp)).background(cardBg)
                 .clickable { onOpen(item) }.padding(horizontal = 9.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.name, Modifier.width(60.dp).fillMaxHeight(), item.posterUrl)
+                Poster(item.name, Modifier.width(76.dp).fillMaxHeight(), item.posterUrl)
                 Column(Modifier.weight(1f).padding(start = 10.dp, end = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(item.name, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
@@ -997,12 +998,12 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
         }
     }
 
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(pageBg).padding(horizontal = 10.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth().background(cardBg), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 5.dp, vertical = 5.dp)) {
+        Row(Modifier.fillMaxWidth().height(58.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
             listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING").forEach { (key, label) ->
                 Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 13.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(label, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(11.dp))
                     Box(Modifier.fillMaxWidth().height(3.dp).background(if (tab == key) accent else Color.Transparent))
                 }
