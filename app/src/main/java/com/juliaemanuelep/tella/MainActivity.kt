@@ -766,6 +766,16 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
     var suggestionsLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var suggestionError by remember { mutableStateOf("") }
+    var selectedCatalog by remember { mutableStateOf<CatalogShow?>(null) }
+    var similarTitles by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
+    var similarLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedCatalog, tmdbApiKey) {
+        val current = selectedCatalog
+        if (current == null) { similarTitles = emptyList(); return@LaunchedEffect }
+        similarLoading = true
+        similarTitles = try { withContext(Dispatchers.IO) { getSimilarCatalog(current, tmdbApiKey) } } catch (_: Exception) { emptyList() }
+        similarLoading = false
+    }
     LaunchedEffect(search, catalogType, tmdbApiKey) {
         if (search.trim().length < 2) {
             results = emptyList()
@@ -800,73 +810,67 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
             loading = false
         }
     }
-    PageTitle("Descobrir", "EXPLORE")
-    OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), placeholder = { Text(if (catalogType == "series") "Buscar séries..." else "Buscar filmes...") }, singleLine = true)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
-        FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") })
-        FilterChip(selected = catalogType == "movie", onClick = { catalogType = "movie"; results = emptyList(); error = "" }, label = { Text("Filmes") })
-    }
-    if (catalogType == "series") {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
-            FilterChip(selected = seriesFilter == "all", onClick = { seriesFilter = "all" }, label = { Text("Todas") })
-            FilterChip(selected = seriesFilter == "anime", onClick = { seriesFilter = "anime" }, label = { Text("Animes") })
-            FilterChip(selected = seriesFilter == "reality", onClick = { seriesFilter = "reality" }, label = { Text("Reality shows") })
-        }
-    }
-    if (search.trim().length >= 2) {
-        SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes")
-        if (loading) {
-            Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
-        } else if (error.isNotBlank()) {
-            Text(error, color = Color(0xFFFF9B9B), fontSize = 12.sp)
-        } else if (results.isEmpty()) {
-            EmptyState(if (catalogType == "series") "Nenhuma série encontrada no catálogo." else "Nenhum filme encontrado no catálogo.")
-        } else {
-            val visibleResults = if (catalogType == "series") results.filter { show ->
-                when (seriesFilter) {
-                    "anime" -> show.genres.contains("Anime", ignoreCase = true)
-                    "reality" -> show.format.equals("Reality", ignoreCase = true)
-                    else -> true
-                }
-            } else results
-            if (visibleResults.isEmpty()) EmptyState(when (seriesFilter) {
-                "anime" -> "Nenhum anime encontrado nesta busca."
-                "reality" -> "Nenhum reality show encontrado nesta busca."
-                else -> "Nenhum título encontrado."
-            }) else visibleResults.forEach { show ->
-                CatalogResultRow(show, titles.any { it.catalogId == show.id && it.catalogSource == show.source } || (show.source == "tvmaze" && titles.any { it.type == "series" && it.catalogId == show.id && it.catalogSource.isBlank() }), { onAddCatalog(show) })
-            }
-        }
+    if (selectedCatalog != null) {
+        val current = selectedCatalog!!
+        val alreadyAdded = titles.any { it.catalogId == current.id && it.catalogSource == current.source }
+        CatalogDetailScreen(
+            show = current,
+            similar = similarTitles.filterNot { it.id == current.id && it.source == current.source },
+            loadingSimilar = similarLoading,
+            alreadyAdded = alreadyAdded,
+            onBack = { selectedCatalog = null },
+            onAdd = { onAddCatalog(current) },
+            onOpenSimilar = { selectedCatalog = it }
+        )
     } else {
-        SectionHeader("SUGESTÕES PARA VOCÊ", if (catalogType == "series") "Séries populares do catálogo" else "Filmes populares do TMDB")
-        if (suggestionsLoading) {
-            Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
-        } else if (suggestionError.isNotBlank()) {
-            Text(suggestionError, color = Muted, fontSize = 12.sp)
-        } else if (suggestions.isEmpty()) {
-            EmptyState("Nenhuma sugestão disponível no momento.")
-        } else {
-            val visibleSuggestions = if (catalogType == "series") suggestions.filter { show ->
-                when (seriesFilter) {
-                    "anime" -> show.genres.contains("Anime", ignoreCase = true)
-                    "reality" -> show.format.equals("Reality", ignoreCase = true)
-                    else -> true
-                }
-            } else suggestions
-            if (visibleSuggestions.isEmpty()) EmptyState(when (seriesFilter) {
-                "anime" -> "Nenhum anime disponível nas sugestões atuais."
-                "reality" -> "Nenhum reality show disponível nas sugestões atuais."
-                else -> "Nenhuma sugestão disponível."
-            }) else visibleSuggestions.forEach { show ->
-                val alreadyAdded = titles.any { it.catalogId == show.id && it.catalogSource == show.source } ||
-                    (show.source == "tvmaze" && titles.any { it.type == "series" && it.catalogId == show.id && it.catalogSource.isBlank() })
-                CatalogResultRow(show, alreadyAdded) { onAddCatalog(show) }
+        PageTitle("Descobrir", "EXPLORE")
+        OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), placeholder = { Text(if (catalogType == "series") "Buscar séries..." else "Buscar filmes...") }, singleLine = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+            FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") })
+            FilterChip(selected = catalogType == "movie", onClick = { catalogType = "movie"; results = emptyList(); error = "" }, label = { Text("Filmes") })
+        }
+        if (catalogType == "series") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
+                FilterChip(selected = seriesFilter == "all", onClick = { seriesFilter = "all" }, label = { Text("Todas") })
+                FilterChip(selected = seriesFilter == "anime", onClick = { seriesFilter = "anime" }, label = { Text("Animes") })
+                FilterChip(selected = seriesFilter == "reality", onClick = { seriesFilter = "reality" }, label = { Text("Reality shows") })
             }
         }
-    }
-    Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
-        Text("+ Adicionar título", fontWeight = FontWeight.Bold)
+        if (search.trim().length >= 2) {
+            SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes")
+            if (loading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
+            else if (error.isNotBlank()) Text(error, color = Color(0xFFFF9B9B), fontSize = 12.sp)
+            else {
+                val visibleResults = if (catalogType == "series") results.filter { show ->
+                    when (seriesFilter) {
+                        "anime" -> show.genres.contains("Anime", ignoreCase = true)
+                        "reality" -> show.format.equals("Reality", ignoreCase = true)
+                        else -> true
+                    }
+                } else results
+                if (visibleResults.isEmpty()) EmptyState("Nenhum título encontrado para esse filtro.")
+                else CatalogPosterGrid(visibleResults) { selectedCatalog = it }
+            }
+        } else {
+            SectionHeader("SUGESTÕES PARA VOCÊ", if (catalogType == "series") "Séries populares do catálogo" else "Filmes populares do TMDB")
+            if (suggestionsLoading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
+            else if (suggestionError.isNotBlank()) Text(suggestionError, color = Muted, fontSize = 12.sp)
+            else {
+                val visibleSuggestions = if (catalogType == "series") suggestions.filter { show ->
+                    when (seriesFilter) {
+                        "anime" -> show.genres.contains("Anime", ignoreCase = true)
+                        "reality" -> show.format.equals("Reality", ignoreCase = true)
+                        else -> true
+                    }
+                } else suggestions
+                if (visibleSuggestions.isEmpty()) EmptyState("Nenhuma sugestão disponível para esse filtro.")
+                else CatalogPosterGrid(visibleSuggestions) { selectedCatalog = it }
+            }
+        }
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
+            Text("+ Adicionar título", fontWeight = FontWeight.Bold)
+        }
     }
 }
 
