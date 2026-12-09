@@ -301,18 +301,40 @@ private fun TellaApp() {
                                         lastWatchedAt = if (watched) System.currentTimeMillis() else 0L
                                     )
                                 })
-                            "discover" -> DiscoverScreen(titles, search, { search = it }, tmdbApiKey, { selected = it }, { showAdd = true }) { result ->
-                                val candidate = TellaTitle(
-                                    id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
-                                    name = result.name, year = result.year, genre = result.genres,
-                                    type = result.type, status = "planned", posterUrl = result.posterUrl,
-                                    summary = result.summary, catalogId = result.id, catalogSource = result.source
-                                )
-                                if (!isTitleAlreadyInLibrary(titles.toList(), candidate)) {
-                                    titles.add(candidate)
+                            "discover" -> DiscoverScreen(
+                                titles, search, { search = it }, tmdbApiKey, { selected = it }, { showAdd = true },
+                                onAddCatalog = { result, watched ->
+                                    val existing = titles.firstOrNull { item ->
+                                        item.type == result.type && (
+                                            (result.id > 0 && item.catalogId == result.id && item.catalogSource == result.source) ||
+                                            item.name.equals(result.name, ignoreCase = true)
+                                        )
+                                    }
+                                    if (existing == null) {
+                                        titles.add(TellaTitle(
+                                            id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
+                                            name = result.name, year = result.year, genre = result.genres,
+                                            type = result.type, status = if (watched && result.type == "movie") "completed" else "planned",
+                                            posterUrl = result.posterUrl, summary = result.summary,
+                                            catalogId = result.id, catalogSource = result.source,
+                                            lastWatchedAt = if (watched && result.type == "movie") System.currentTimeMillis() else 0L
+                                        ))
+                                    }
+                                    page = if (result.type == "series") "series" else "movies"
+                                },
+                                onSetWatched = { result, watched ->
+                                    val index = titles.indexOfFirst { item ->
+                                        item.type == result.type && (
+                                            (result.id > 0 && item.catalogId == result.id && item.catalogSource == result.source) ||
+                                            item.name.equals(result.name, ignoreCase = true)
+                                        )
+                                    }
+                                    if (index >= 0 && result.type == "movie") titles[index] = titles[index].copy(
+                                        status = if (watched) "completed" else "planned",
+                                        lastWatchedAt = if (watched) System.currentTimeMillis() else 0L
+                                    )
                                 }
-                                page = if (result.type == "series") "series" else "movies"
-                            }
+                            )
                             "statistics" -> StatisticsScreen(titles, { page = "profile" }, { selected = it })
                             else -> ProfileScreen(titles, { stat ->
                                 if (stat == "Tempo assistido") page = "statistics" else statDetail = stat
@@ -860,7 +882,9 @@ private fun MovieGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
 
 @Composable
 private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (String) -> Unit, tmdbApiKey: String,
-    onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit, onAddCatalog: (CatalogShow) -> Unit) {
+    onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit,
+    onAddCatalog: (CatalogShow, Boolean) -> Unit,
+    onSetWatched: (CatalogShow, Boolean) -> Unit) {
     var catalogType by remember { mutableStateOf("series") }
     var seriesFilter by remember { mutableStateOf("all") }
     var results by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
@@ -915,14 +939,26 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
     }
     if (selectedCatalog != null) {
         val current = selectedCatalog!!
-        val alreadyAdded = titles.any { it.catalogId == current.id && it.catalogSource == current.source }
+        val libraryItem = titles.firstOrNull { item ->
+            item.type == current.type && (
+                (current.id > 0 && item.catalogId == current.id && item.catalogSource == current.source) ||
+                item.name.equals(current.name, ignoreCase = true)
+            )
+        }
+        val alreadyAdded = libraryItem != null
+        val isWatched = libraryItem?.status == "completed"
         CatalogDetailScreen(
             show = current,
             similar = similarTitles.filterNot { it.id == current.id && it.source == current.source },
             loadingSimilar = similarLoading,
             alreadyAdded = alreadyAdded,
+            isWatched = isWatched,
             onBack = { selectedCatalog = null },
-            onAdd = { onAddCatalog(current) },
+            onAdd = { onAddCatalog(current, false) },
+            onSetWatched = { watched ->
+                if (alreadyAdded) onSetWatched(current, watched)
+                else onAddCatalog(current, true)
+            },
             onOpenSimilar = { selectedCatalog = it }
         )
     } else {
@@ -1003,7 +1039,13 @@ private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, l
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE090C12)))))
         Text(show.name, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(20.dp))
     }
-    if (!alreadyAdded) {
+    if (show.type != "movie") {
+        Button(onClick = onAdd, enabled = !alreadyAdded, modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = if (alreadyAdded) Panel2 else Blue,
+                contentColor = if (alreadyAdded) Muted else Color(0xFF071426))) {
+            Text(if (alreadyAdded) "Já está na sua biblioteca" else "＋  Adicionar à lista", fontWeight = FontWeight.Bold)
+        }
+    } else if (!alreadyAdded) {
         Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
             Text("＋  Adicionar à lista", fontWeight = FontWeight.Bold)
