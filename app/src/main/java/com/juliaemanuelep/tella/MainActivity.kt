@@ -236,20 +236,19 @@ private fun TellaApp() {
                                 val index = titles.indexOfFirst { it.id == id }
                                 if (index >= 0) {
                                     val old = titles[index]
-                                    titles[index] = old.copy(episode = old.episode + 1, watched = old.watched + 1, pending = (old.pending - 1).coerceAtLeast(0))
+                                    titles[index] = advanceSeriesEpisode(old)
                                 }
                             }) { showAdd = true }
                             "movies" -> MoviesScreen(titles, movieTab, { movieTab = it }, { selected = it }) { showAdd = true }
                             "discover" -> DiscoverScreen(titles, search, { search = it }, tmdbApiKey, { selected = it }, { showAdd = true }) { result ->
-                                val alreadyExists = titles.any { it.catalogId == result.id && it.catalogSource == result.source } ||
-                                    (result.source == "tvmaze" && titles.any { it.type == "series" && it.catalogId == result.id && it.catalogSource.isBlank() })
-                                if (!alreadyExists) {
-                                    titles.add(TellaTitle(
-                                        id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
-                                        name = result.name, year = result.year, genre = result.genres,
-                                        type = result.type, status = "planned", posterUrl = result.posterUrl,
-                                        summary = result.summary, catalogId = result.id, catalogSource = result.source
-                                    ))
+                                val candidate = TellaTitle(
+                                    id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
+                                    name = result.name, year = result.year, genre = result.genres,
+                                    type = result.type, status = "planned", posterUrl = result.posterUrl,
+                                    summary = result.summary, catalogId = result.id, catalogSource = result.source
+                                )
+                                if (!isTitleAlreadyInLibrary(titles.toList(), candidate)) {
+                                    titles.add(candidate)
                                 }
                                 page = if (result.type == "series") "series" else "movies"
                             }
@@ -418,7 +417,7 @@ private fun TellaApp() {
                     val index = titles.indexOfFirst { it.id == item.id }
                     if (index >= 0) {
                         val old = titles[index]
-                        titles[index] = if (item.type == "series") old.copy(episode = old.episode + 1, watched = old.watched + 1, pending = (old.pending - 1).coerceAtLeast(0)) else old.copy(status = "completed")
+                        titles[index] = if (item.type == "series") advanceSeriesEpisode(old) else old.copy(status = "completed")
                     }
                     selected = null
                 }) { Text(if (item.type == "series") "Avançar episódio" else "Marcar assistido", color = Blue) }
@@ -769,23 +768,22 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
 
 @Composable
 private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit) {
-    val series = titles.filter { it.type == "series" }
-    val movies = titles.filter { it.type == "movie" }
-    val watchedEpisodes = series.sumOf { it.watched.coerceAtLeast(0) }
-    val pendingEpisodes = series.sumOf { it.pending.coerceAtLeast(0) }
-    val completedMovies = movies.count { it.status == "completed" }
-    val completedSeries = series.count { it.status == "completed" }
-    val watchingSeries = series.count { it.status == "watching" }
-    val pausedSeries = series.count { it.status == "paused" }
-    val plannedSeries = series.count { it.status == "planned" }
-    val ratedTitles = titles.filter { it.rating in 1..5 }
-    val averageRating = if (ratedTitles.isEmpty()) 0.0 else ratedTitles.map { it.rating }.average()
-    val totalHours = (watchedEpisodes * 45 + completedMovies * 110) / 60
-    val genreStats = titles.filter { it.genre.isNotBlank() }
-        .flatMap { item -> item.genre.split(",").map { it.trim() }.filter { it.isNotBlank() } }
-        .groupingBy { it }.eachCount().toList().sortedByDescending { it.second }.take(6)
-    val finishedCount = completedSeries + completedMovies
-    val completionRate = if (titles.isEmpty()) 0 else (finishedCount * 100 / titles.size)
+    val stats = calculateLibraryStats(titles)
+    val seriesCount = stats.seriesCount
+    val movieCount = stats.movieCount
+    val watchedEpisodes = stats.watchedEpisodes
+    val pendingEpisodes = stats.pendingEpisodes
+    val completedMovies = stats.completedMovies
+    val completedSeries = stats.completedSeries
+    val watchingSeries = stats.watchingSeries
+    val pausedSeries = stats.pausedSeries
+    val plannedSeries = stats.plannedSeries
+    val ratedCount = stats.ratedCount
+    val averageRating = stats.averageRating
+    val totalHours = stats.estimatedHours
+    val genreStats = stats.genres
+    val finishedCount = stats.finishedCount
+    val completionRate = stats.completionPercent
     PageTitle("Perfil", "SUA CONTA")
     Box(Modifier.fillMaxWidth().height(125.dp).clip(RoundedCornerShape(12.dp))
         .background(Brush.linearGradient(listOf(Color(0xFF142B48), Color(0xFF1B4B79), Panel)))) {
@@ -798,8 +796,8 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     SectionHeader("RESUMO DA COLEÇÃO", "Toque nos cartões para ver os títulos")
     val stats = listOf(
         Triple(titles.size.toString(), "TÍTULOS NA BIBLIOTECA", "Todos os títulos"),
-        Triple(series.size.toString(), "SÉRIES", "Todas as séries"),
-        Triple(movies.size.toString(), "FILMES", "Todos os filmes"),
+        Triple(seriesCount.toString(), "SÉRIES", "Todas as séries"),
+        Triple(movieCount.toString(), "FILMES", "Todos os filmes"),
         Triple(watchedEpisodes.toString(), "EPISÓDIOS ASSISTIDOS", "Episódios assistidos"),
         Triple(completedMovies.toString(), "FILMES ASSISTIDOS", "Filmes assistidos"),
         Triple(totalHours.toString() + "h", "TEMPO ESTIMADO", "Tempo estimado")
@@ -834,7 +832,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         Text("Episódios pendentes: $pendingEpisodes", color = Txt, fontSize = 12.sp)
         Text("Nota média: " + if (ratedTitles.isEmpty()) "—" else String.format(java.util.Locale.getDefault(), "%.1f / 5", averageRating),
             color = Txt, fontSize = 12.sp)
-        Text("Baseado nas avaliações registradas (${ratedTitles.size} títulos)", color = Muted, fontSize = 10.sp)
+        Text("Baseado nas avaliações registradas ($ratedCount títulos)", color = Muted, fontSize = 10.sp)
     }
     SectionHeader("GÊNEROS MAIS PRESENTES")
     if (genreStats.isEmpty()) {
