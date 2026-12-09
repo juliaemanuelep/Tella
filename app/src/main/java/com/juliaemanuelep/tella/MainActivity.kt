@@ -1524,16 +1524,6 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         Column(
             Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel)
                 .border(1.dp, Line, RoundedCornerShape(16.dp))
-                .clickable { onStat("Episódios assistidos") }.padding(12.dp)
-        ) {
-            Text("EPISÓDIOS ASSISTIDOS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(stats.watchedEpisodes.toString(), color = Txt, fontSize = 27.sp,
-                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
-        }
-        Column(
-            Modifier.weight(1.35f).clip(RoundedCornerShape(16.dp)).background(Panel)
-                .border(1.dp, Line, RoundedCornerShape(16.dp))
                 .clickable { onStat("Tempo estimado") }.padding(12.dp)
         ) {
             Text("TEMPO ASSISTIDO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -1552,6 +1542,16 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
                     }
                 }
             }
+        }
+        Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel)
+                .border(1.dp, Line, RoundedCornerShape(16.dp))
+                .clickable { onStat("Episódios assistidos") }.padding(12.dp)
+        ) {
+            Text("EPISÓDIOS ASSISTIDOS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stats.watchedEpisodes.toString(), color = Txt, fontSize = 27.sp,
+                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
         }
     }
     ProfileTitleRow("Séries", series.size)
