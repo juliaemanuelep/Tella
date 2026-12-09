@@ -8,6 +8,26 @@ import org.junit.Test
 
 class TellaLibraryLogicTest {
     @Test
+    fun repairsDuplicateAndInvalidIdsWithoutDroppingTitles() {
+        val titles = listOf(
+            TellaTitle(5, "Dark", 2017, "Drama", "series", "watching"),
+            TellaTitle(5, "Duna", 2021, "Ficção", "movie", "planned"),
+            TellaTitle(0, "Ruptura", 2022, "Drama", "series", "planned"),
+            TellaTitle(-1, "Interestelar", 2014, "Ficção", "movie", "completed")
+        )
+
+        val repaired = ensureUniqueTitleIds(titles)
+
+        assertEquals(titles.size, repaired.size)
+        assertEquals(titles.size, repaired.map { it.id }.distinct().size)
+        assertTrue(repaired.all { it.id > 0 })
+        assertEquals("Dark", repaired[0].name)
+        assertEquals("Duna", repaired[1].name)
+        assertEquals("Ruptura", repaired[2].name)
+        assertEquals("Interestelar", repaired[3].name)
+    }
+
+    @Test
     fun advancingEpisodeIncrementsWatchedAndReducesPending() {
         val series = TellaTitle(
             1, "Dark", 2017, "Drama", "series", "watching",
