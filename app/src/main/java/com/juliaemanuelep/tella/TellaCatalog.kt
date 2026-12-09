@@ -83,3 +83,58 @@ internal fun searchTmdbMovies(query: String, apiKey: String): List<CatalogShow> 
     }
 }
 
+
+
+internal fun getSuggestedTvMaze(): List<CatalogShow> {
+    val connection = java.net.URL("https://api.tvmaze.com/shows?page=0").openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 10000
+    connection.readTimeout = 10000
+    connection.requestMethod = "GET"
+    return try {
+        val response = connection.inputStream.bufferedReader().use { it.readText() }
+        val array = JSONArray(response)
+        buildList {
+            for (i in 0 until minOf(array.length(), 24)) {
+                val show = array.getJSONObject(i)
+                val image = show.optJSONObject("image")
+                val premiered = show.optString("premiered")
+                val genresArray = show.optJSONArray("genres") ?: JSONArray()
+                val genres = (0 until genresArray.length()).map { genresArray.optString(it) }.joinToString(", ")
+                val summary = show.optString("summary").replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
+                val poster = image?.optString("medium").orEmpty().ifBlank { image?.optString("original").orEmpty() }
+                if (poster.isNotBlank()) add(CatalogShow(show.optInt("id"), show.optString("name"), premiered.take(4).toIntOrNull() ?: 0, genres, poster, summary, "series", "tvmaze"))
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
+
+internal fun getSuggestedTmdbMovies(apiKey: String): List<CatalogShow> {
+    require(apiKey.isNotBlank()) { "Chave do TMDB não configurada" }
+    val key = java.net.URLEncoder.encode(apiKey, "UTF-8")
+    val url = "https://api.themoviedb.org/3/movie/popular?api_key=$key&language=pt-BR&page=1"
+    val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 12000
+    connection.readTimeout = 12000
+    connection.requestMethod = "GET"
+    return try {
+        val responseCode = connection.responseCode
+        if (responseCode !in 200..299) throw IllegalStateException("TMDB respondeu com código $responseCode")
+        val response = connection.inputStream.bufferedReader().use { it.readText() }
+        val array = JSONObject(response).optJSONArray("results") ?: JSONArray()
+        val genres = mapOf(28 to "Ação", 12 to "Aventura", 16 to "Animação", 35 to "Comédia", 80 to "Crime", 99 to "Documentário", 18 to "Drama", 10751 to "Família", 14 to "Fantasia", 36 to "História", 27 to "Terror", 10402 to "Música", 9648 to "Mistério", 10749 to "Romance", 878 to "Ficção científica", 10770 to "Cinema TV", 53 to "Suspense", 10752 to "Guerra", 37 to "Faroeste")
+        buildList {
+            for (i in 0 until array.length()) {
+                val movie = array.getJSONObject(i)
+                val date = movie.optString("release_date")
+                val genreIds = movie.optJSONArray("genre_ids") ?: JSONArray()
+                val genreNames = (0 until genreIds.length()).mapNotNull { genres[genreIds.optInt(it)] }.distinct().joinToString(", ")
+                val poster = movie.optString("poster_path")
+                if (poster.isNotBlank() && poster != "null") add(CatalogShow(movie.optInt("id"), movie.optString("title"), date.take(4).toIntOrNull() ?: 0, genreNames, "https://image.tmdb.org/t/p/w500$poster", movie.optString("overview"), "movie", "tmdb"))
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
