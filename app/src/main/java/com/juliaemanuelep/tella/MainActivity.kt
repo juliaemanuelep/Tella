@@ -271,11 +271,12 @@ private fun TellaApp() {
                         .verticalScroll(mainScrollState)
                         .padding(horizontal = 18.dp, vertical = 18.dp)) {
                         when (page) {
-                            "series" -> SeriesScreen(titles, seriesTab, releaseInfo, showRecentHistory, { seriesTab = it }, { selected = it }, { id ->
+                            "series" -> SeriesScreen(titles, seriesTab, releaseInfo, showRecentHistory, { seriesTab = it }, { selected = it }, { id, seasonCounts ->
                                 val index = titles.indexOfFirst { it.id == id }
                                 if (index >= 0) {
                                     val old = titles[index]
-                                    titles[index] = advanceSeriesEpisode(old)
+                                    val updated = advanceSeriesEpisode(old, seasonCounts)
+                                    if (updated != old) titles[index] = updated
                                 }
                             }) { showAdd = true }
                             "movies" -> MoviesScreen(titles, movieTab, showRecentHistory, tmdbApiKey, { movieTab = it }, { showAdd = true },
@@ -696,13 +697,29 @@ private fun SectionHeader(title: String, count: String = "") {
 @Composable
 private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, releaseInfo: Map<Int, TellaReleaseInfo>,
     showRecentHistory: Boolean, onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit,
-    onEpisode: (Int) -> Unit, onAdd: () -> Unit) {
+    onEpisode: (Int, Map<Int, Int>) -> Unit, onAdd: () -> Unit) {
+    var seasonEpisodeCounts by remember { mutableStateOf<Map<Int, Map<Int, Int>>>(emptyMap()) }
+
+    LaunchedEffect(titles.map { it.id to it.catalogId }) {
+        val catalogSeries = titles.filter { it.type == "series" && it.catalogSource == "tvmaze" && it.catalogId > 0 }
+        val loaded = withContext(Dispatchers.IO) {
+            catalogSeries.associate { item ->
+                item.id to runCatching { getTvMazeSeasonEpisodeCounts(item.catalogId) }.getOrDefault(emptyMap())
+            }
+        }
+        seasonEpisodeCounts = loaded
+    }
+
+    fun advance(item: TellaTitle) {
+        onEpisode(item.id, seasonEpisodeCounts[item.id].orEmpty())
+    }
+
     if (showRecentHistory) {
         val recent = titles.filter { it.type == "series" && it.lastWatchedAt > 0L }
             .sortedByDescending { it.lastWatchedAt }.take(6)
         SectionHeader("ÚLTIMOS ASSISTIDOS", "Séries")
         if (recent.isEmpty()) EmptyState("Os episódios assistidos aparecerão aqui.")
-        recent.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }, releaseInfo[item.id]) }
+        recent.forEach { item -> SeriesRow(item, { onOpen(item) }, { advance(item) }, releaseInfo[item.id]) }
         HorizontalDivider(color = Line)
     }
     PageTitle("Séries")
@@ -711,7 +728,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
         val watching = titles.filter { it.type == "series" && it.status == "watching" }
         SectionHeader("EM ACOMPANHAMENTO", watching.size.toString() + " séries")
         if (watching.isEmpty()) EmptyState("Nenhuma série em acompanhamento.")
-        watching.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }, releaseInfo[item.id]) }
+        watching.forEach { item -> SeriesRow(item, { onOpen(item) }, { advance(item) }, releaseInfo[item.id]) }
         val planned = titles.filter { it.type == "series" && it.status == "planned" }
         SectionHeader("AINDA NÃO COMECEI", planned.size.toString() + " séries")
         planned.forEach { item ->
@@ -725,7 +742,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
             .sortedBy { releaseInfo[it.id]?.date.orEmpty() }
         SectionHeader("RETORNOS E PRÓXIMOS EPISÓDIOS", upcoming.size.toString() + " séries")
         if (upcoming.isEmpty()) EmptyState("Ainda não há datas de retorno confirmadas para suas séries.")
-        upcoming.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }, releaseInfo[item.id]) }
+        upcoming.forEach { item -> SeriesRow(item, { onOpen(item) }, { advance(item) }, releaseInfo[item.id]) }
     }
     Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
