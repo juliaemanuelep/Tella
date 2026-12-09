@@ -852,26 +852,11 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     Text("Meu perfil", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 12.dp))
     Text("Sua coleção pessoal · ${titles.size} títulos", color = Muted, fontSize = 12.sp)
     SectionHeader("RESUMO DA COLEÇÃO", "Toque nos cartões para ver os títulos")
-    val statCards = listOf(
-        Triple(titles.size.toString(), "TÍTULOS NA BIBLIOTECA", "Todos os títulos"),
-        Triple(seriesCount.toString(), "SÉRIES", "Todas as séries"),
-        Triple(movieCount.toString(), "FILMES", "Todos os filmes"),
-        Triple(watchedEpisodes.toString(), "EPISÓDIOS ASSISTIDOS", "Episódios assistidos"),
-        Triple(completedMovies.toString(), "FILMES ASSISTIDOS", "Filmes assistidos"),
-        Triple(totalHours.toString() + "h", "TEMPO ASSISTIDO", "Tempo assistido")
-    )
-    statCards.chunked(2).forEach { row ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { stat ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Panel)
-                    .border(1.dp, Line, RoundedCornerShape(10.dp))
-                    .clickable { onStat(stat.third) }.padding(14.dp)) {
-                    Text(stat.first, color = Txt, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(stat.second, color = Muted, fontSize = 10.sp)
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Panel)
+        .border(1.dp, Line, RoundedCornerShape(10.dp))
+        .clickable { onStat("Tempo assistido") }.padding(16.dp)) {
+        Text(totalHours.toString() + "h", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("TEMPO ASSISTIDO", color = Muted, fontSize = 11.sp)
     }
     SectionHeader("PROGRESSO")
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel)
