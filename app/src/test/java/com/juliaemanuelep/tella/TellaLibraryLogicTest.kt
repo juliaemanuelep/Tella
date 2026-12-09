@@ -190,8 +190,8 @@ class TellaLibraryLogicTest {
     @Test
     fun calculatesCountsProgressRatingsHoursAndGenres() {
         val titles = listOf(
-            TellaTitle(1, "Dark", 2017, "Drama, Ficção", "series", "watching", watched = 10, pending = 2, rating = 5),
-            TellaTitle(2, "Ruptura", 2022, "Drama", "series", "completed", watched = 20, rating = 3),
+            TellaTitle(1, "Dark", 2017, "Drama, Ficção", "series", "watching", watched = 10, pending = 2, rating = 5, watchedMinutes = 450),
+            TellaTitle(2, "Ruptura", 2022, "Drama", "series", "completed", watched = 20, rating = 3, watchedMinutes = 900),
             TellaTitle(3, "Duna", 2021, "Ficção", "movie", "completed", rating = 4),
             TellaTitle(4, "Filme", 2020, "", "movie", "planned")
         )
@@ -207,10 +207,26 @@ class TellaLibraryLogicTest {
         assertEquals(1, stats.watchingSeries)
         assertEquals(3, stats.ratedCount)
         assertEquals(4.0, stats.averageRating, 0.001)
-        assertEquals((30 * 45 + 110) / 60, stats.estimatedHours)
+        assertEquals(1350, stats.watchedMinutes)
+        assertEquals(1350 / 60, stats.estimatedHours)
         assertEquals(2, stats.finishedCount)
         assertEquals(50, stats.completionPercent)
         assertEquals(listOf("Drama" to 2, "Ficção" to 2), stats.genres)
+    }
+
+    @Test
+    fun calculatesExactEpisodeRuntimeWithoutEstimatingMissingDurations() {
+        val episodes = listOf(
+            TellaEpisode(1, 1, "Piloto", "", "", 52),
+            TellaEpisode(1, 2, "Segundo", "", "", 47),
+            TellaEpisode(1, 3, "Terceiro", "", "", 0),
+            TellaEpisode(2, 1, "Quarto", "", "", 61)
+        )
+
+        assertEquals(99, calculateWatchedRuntimeMinutes(2, episodes))
+        assertEquals(99, calculateWatchedRuntimeMinutes(3, episodes))
+        assertEquals(160, calculateWatchedRuntimeMinutes(4, episodes))
+        assertEquals(0, calculateWatchedRuntimeMinutes(0, episodes))
     }
 
     @Test
