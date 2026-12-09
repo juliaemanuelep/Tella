@@ -26,6 +26,24 @@ class TellaReleaseInfoTest {
     }
 
     @Test
+    fun onlyFutureEpisodesAreUpcoming() {
+        val future = TellaReleaseInfo("2026-12-10", "Futuro", 2, 4)
+        val today = TellaReleaseInfo("2026-12-09", "Hoje", 2, 3)
+        val past = TellaReleaseInfo("2026-12-08", "Já lançado", 2, 2)
+
+        assertEquals(true, isUpcomingRelease(future, LocalDate.of(2026, 12, 9)))
+        assertEquals(false, isUpcomingRelease(today, LocalDate.of(2026, 12, 9)))
+        assertEquals(false, isUpcomingRelease(past, LocalDate.of(2026, 12, 9)))
+    }
+
+    @Test
+    fun invalidReleaseDateIsNotUpcoming() {
+        val info = TellaReleaseInfo("data-inválida", "Episódio", 1, 1)
+
+        assertEquals(false, isUpcomingRelease(info, LocalDate.of(2026, 12, 9)))
+    }
+
+    @Test
     fun returnsNullForInvalidReleaseDate() {
         val info = TellaReleaseInfo("data-inválida", "Episódio", 1, 1)
 
