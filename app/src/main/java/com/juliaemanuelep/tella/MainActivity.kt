@@ -768,22 +768,22 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
 
 @Composable
 private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit) {
-    val stats = calculateLibraryStats(titles)
-    val seriesCount = stats.seriesCount
-    val movieCount = stats.movieCount
-    val watchedEpisodes = stats.watchedEpisodes
-    val pendingEpisodes = stats.pendingEpisodes
-    val completedMovies = stats.completedMovies
-    val completedSeries = stats.completedSeries
-    val watchingSeries = stats.watchingSeries
-    val pausedSeries = stats.pausedSeries
-    val plannedSeries = stats.plannedSeries
-    val ratedCount = stats.ratedCount
-    val averageRating = stats.averageRating
-    val totalHours = stats.estimatedHours
-    val genreStats = stats.genres
-    val finishedCount = stats.finishedCount
-    val completionRate = stats.completionPercent
+    val libraryStats = calculateLibraryStats(titles)
+    val seriesCount = libraryStats.seriesCount
+    val movieCount = libraryStats.movieCount
+    val watchedEpisodes = libraryStats.watchedEpisodes
+    val pendingEpisodes = libraryStats.pendingEpisodes
+    val completedMovies = libraryStats.completedMovies
+    val completedSeries = libraryStats.completedSeries
+    val watchingSeries = libraryStats.watchingSeries
+    val pausedSeries = libraryStats.pausedSeries
+    val plannedSeries = libraryStats.plannedSeries
+    val ratedCount = libraryStats.ratedCount
+    val averageRating = libraryStats.averageRating
+    val totalHours = libraryStats.estimatedHours
+    val genreStats = libraryStats.genres
+    val finishedCount = libraryStats.finishedCount
+    val completionRate = libraryStats.completionPercent
     PageTitle("Perfil", "SUA CONTA")
     Box(Modifier.fillMaxWidth().height(125.dp).clip(RoundedCornerShape(12.dp))
         .background(Brush.linearGradient(listOf(Color(0xFF142B48), Color(0xFF1B4B79), Panel)))) {
@@ -794,7 +794,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     Text("Meu perfil", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 12.dp))
     Text("Sua coleção pessoal · ${titles.size} títulos", color = Muted, fontSize = 12.sp)
     SectionHeader("RESUMO DA COLEÇÃO", "Toque nos cartões para ver os títulos")
-    val stats = listOf(
+    val statCards = listOf(
         Triple(titles.size.toString(), "TÍTULOS NA BIBLIOTECA", "Todos os títulos"),
         Triple(seriesCount.toString(), "SÉRIES", "Todas as séries"),
         Triple(movieCount.toString(), "FILMES", "Todos os filmes"),
@@ -802,7 +802,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         Triple(completedMovies.toString(), "FILMES ASSISTIDOS", "Filmes assistidos"),
         Triple(totalHours.toString() + "h", "TEMPO ESTIMADO", "Tempo estimado")
     )
-    stats.chunked(2).forEach { row ->
+    statCards.chunked(2).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { stat ->
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Panel)
@@ -820,17 +820,17 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         .border(1.dp, Line, RoundedCornerShape(12.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Text("Situação das séries", color = Txt, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-        TellaStatBar("Acompanhando", watchingSeries, series.size, Blue)
-        TellaStatBar("Pausadas", pausedSeries, series.size, Color(0xFFE0A44F))
-        TellaStatBar("Quero assistir", plannedSeries, series.size, Color(0xFFB18AE8))
-        TellaStatBar("Concluídas", completedSeries, series.size, Color(0xFF45B889))
+        TellaStatBar("Acompanhando", watchingSeries, seriesCount, Blue)
+        TellaStatBar("Pausadas", pausedSeries, seriesCount, Color(0xFFE0A44F))
+        TellaStatBar("Quero assistir", plannedSeries, seriesCount, Color(0xFFB18AE8))
+        TellaStatBar("Concluídas", completedSeries, seriesCount, Color(0xFF45B889))
         HorizontalDivider(color = Line)
         Text("Conclusão da biblioteca", color = Txt, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         TellaStatBar("Títulos concluídos", finishedCount, titles.size, Color(0xFF45B889))
         Text("$completionRate% da biblioteca marcada como concluída", color = Muted, fontSize = 11.sp)
         HorizontalDivider(color = Line)
         Text("Episódios pendentes: $pendingEpisodes", color = Txt, fontSize = 12.sp)
-        Text("Nota média: " + if (ratedTitles.isEmpty()) "—" else String.format(java.util.Locale.getDefault(), "%.1f / 5", averageRating),
+        Text("Nota média: " + if (ratedCount == 0) "—" else String.format(java.util.Locale.getDefault(), "%.1f / 5", averageRating),
             color = Txt, fontSize = 12.sp)
         Text("Baseado nas avaliações registradas ($ratedCount títulos)", color = Muted, fontSize = 10.sp)
     }
