@@ -46,7 +46,7 @@ internal fun parseBackupJson(json: String): List<TellaTitle> {
                 pending = item.optInt("pending").coerceAtLeast(0), watched = item.optInt("watched").coerceAtLeast(0),
                 rating = item.optInt("rating").coerceIn(0, 5), posterUrl = item.optString("posterUrl"),
                 summary = item.optString("summary"), catalogId = item.optInt("catalogId"),
-                catalogSource = item.optString("catalogSource"), lastWatchedAt = item.optLong("lastWatchedAt")
+                catalogSource = item.optString("catalogSource"), lastWatchedAt = item.optLong("lastWatchedAt", if (item.optInt("watched") > 0 || (type == "movie" && item.optString("status") == "completed")) System.currentTimeMillis() else 0L)
             ))
         }
     }
