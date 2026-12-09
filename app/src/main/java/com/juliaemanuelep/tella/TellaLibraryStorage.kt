@@ -28,7 +28,8 @@ private fun parseStoredTitles(stored: String): List<TellaTitle> {
                 catalogId = item.optInt("catalogId"),
                 catalogSource = item.optString("catalogSource"),
                 lastWatchedAt = item.optLong("lastWatchedAt", if (item.optInt("watched") > 0 || (item.optString("type") == "movie" && item.optString("status") == "completed")) System.currentTimeMillis() else 0L),
-                favorite = item.optBoolean("favorite", false)
+                favorite = item.optBoolean("favorite", false),
+                watchedMinutes = item.optInt("watchedMinutes", 0).coerceAtLeast(0)
             ))
         }
     }
