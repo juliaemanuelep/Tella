@@ -22,5 +22,6 @@ internal data class TellaTitle(
     val catalogId: Int = 0,
     val catalogSource: String = "",
     val lastWatchedAt: Long = 0L,
-    val favorite: Boolean = false
+    val favorite: Boolean = false,
+    val watchedMinutes: Int = 0
 )
