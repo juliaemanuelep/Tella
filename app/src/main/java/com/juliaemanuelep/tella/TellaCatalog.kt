@@ -139,3 +139,44 @@ internal fun getSuggestedTmdbMovies(apiKey: String): List<CatalogShow> {
         connection.disconnect()
     }
 }
+
+
+internal fun getSimilarCatalog(show: CatalogShow, apiKey: String): List<CatalogShow> {
+    val url = if (show.source == "tvmaze") {
+        "https://api.tvmaze.com/shows/${show.id}/similar"
+    } else {
+        require(apiKey.isNotBlank()) { "Chave do TMDB não configurada" }
+        "https://api.themoviedb.org/3/movie/${show.id}/similar?api_key=${java.net.URLEncoder.encode(apiKey, "UTF-8")}&language=pt-BR&page=1"
+    }
+    val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 12000
+    connection.readTimeout = 12000
+    connection.requestMethod = "GET"
+    return try {
+        val responseCode = connection.responseCode
+        if (responseCode !in 200..299) throw IllegalStateException("Catálogo respondeu com código $responseCode")
+        val response = connection.inputStream.bufferedReader().use { it.readText() }
+        val array = JSONArray(response)
+        val genreNames = mapOf(28 to "Ação", 12 to "Aventura", 16 to "Animação", 35 to "Comédia", 80 to "Crime", 99 to "Documentário", 18 to "Drama", 10751 to "Família", 14 to "Fantasia", 36 to "História", 27 to "Terror", 10402 to "Música", 9648 to "Mistério", 10749 to "Romance", 878 to "Ficção científica", 10770 to "Cinema TV", 53 to "Suspense", 10752 to "Guerra", 37 to "Faroeste")
+        buildList {
+            for (i in 0 until minOf(array.length(), 30)) {
+                val item = array.getJSONObject(i)
+                if (show.source == "tvmaze") {
+                    val image = item.optJSONObject("image")
+                    val poster = image?.optString("original").orEmpty().ifBlank { image?.optString("medium").orEmpty() }
+                    val genresArray = item.optJSONArray("genres") ?: JSONArray()
+                    val genres = (0 until genresArray.length()).map { genresArray.optString(it) }.joinToString(", ")
+                    val summary = item.optString("summary").replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
+                    if (poster.isNotBlank()) add(CatalogShow(item.optInt("id"), item.optString("name"), item.optString("premiered").take(4).toIntOrNull() ?: 0, genres, poster, summary, "series", "tvmaze", item.optString("type")))
+                } else {
+                    val poster = item.optString("poster_path")
+                    val ids = item.optJSONArray("genre_ids") ?: JSONArray()
+                    val genres = (0 until ids.length()).mapNotNull { genreNames[ids.optInt(it)] }.distinct().joinToString(", ")
+                    if (poster.isNotBlank() && poster != "null") add(CatalogShow(item.optInt("id"), item.optString("title"), item.optString("release_date").take(4).toIntOrNull() ?: 0, genres, "https://image.tmdb.org/t/p/w500$poster", item.optString("overview"), "movie", "tmdb"))
+                }
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
