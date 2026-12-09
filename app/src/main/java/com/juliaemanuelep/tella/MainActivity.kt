@@ -1053,8 +1053,10 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
             section("WATCH NEXT", titles.filter { it.type == "series" && it.status == "watching" })
             section("HAVEN'T STARTED", titles.filter { it.type == "series" && it.status == "planned" }, planned = true)
         } else {
-            val upcoming = titles.filter { it.type == "series" && it.status != "completed" && releaseInfo.containsKey(it.id) }
-                .sortedBy { releaseInfo[it.id]?.date.orEmpty() }
+            val upcoming = titles.filter { item ->
+                item.type == "series" && item.status != "completed" &&
+                    releaseInfo[item.id]?.let { isUpcomingRelease(it) } == true
+            }.sortedBy { releaseInfo[it.id]?.date.orEmpty() }
             section("UPCOMING EPISODES", upcoming, showCheck = false)
         }
     }
