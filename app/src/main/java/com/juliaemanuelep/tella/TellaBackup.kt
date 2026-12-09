@@ -32,7 +32,7 @@ internal fun parseBackupJson(json: String): List<TellaTitle> {
     require(root.optInt("backupVersion") == 1)
     val array = root.optJSONArray("titles") ?: throw IllegalArgumentException("Biblioteca ausente.")
     require(array.length() <= 10000)
-    return buildList {
+    val parsed = buildList {
         for (i in 0 until array.length()) {
             val item = array.getJSONObject(i)
             val name = item.optString("name").trim()
@@ -49,4 +49,5 @@ internal fun parseBackupJson(json: String): List<TellaTitle> {
             ))
         }
     }
+    return ensureUniqueTitleIds(parsed)
 }
