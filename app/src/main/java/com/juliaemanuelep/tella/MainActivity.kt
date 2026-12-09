@@ -805,10 +805,22 @@ private fun SeriesDetailScreen(
     Text("Status: " + statusText(item.status), color = Blue, fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp))
     Text("Progresso: " + item.watched + " episódios assistidos · " + item.pending + " pendentes",
         color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        listOf("watching" to "Acompanhando", "paused" to "Pausada", "completed" to "Concluída", "planned" to "Quero assistir").forEach { (value, label) ->
-            FilterChip(selected = item.status == value, onClick = { onStatusChange(value) },
-                label = { Text(label, fontSize = 10.sp) })
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (item.status == "watching") {
+            OutlinedButton(
+                onClick = { onStatusChange("paused") },
+                border = BorderStroke(1.dp, Color(0xFF8D98A8)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Txt)
+            ) {
+                Text("Parada", fontWeight = FontWeight.SemiBold)
+            }
+        } else if (item.status == "paused") {
+            Text("Parada", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        } else {
+            Text(
+                if (item.status == "completed") "Concluída" else "Quero assistir",
+                color = Muted, fontSize = 13.sp
+            )
         }
     }
     if (item.summary.isNotBlank()) Text(item.summary, color = Txt, fontSize = 14.sp, lineHeight = 21.sp,
