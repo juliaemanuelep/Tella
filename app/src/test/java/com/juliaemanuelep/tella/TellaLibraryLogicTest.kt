@@ -1,0 +1,103 @@
+package com.juliaemanuelep.tella
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TellaLibraryLogicTest {
+    @Test
+    fun advancingEpisodeIncrementsWatchedAndReducesPending() {
+        val series = TellaTitle(
+            1, "Dark", 2017, "Drama", "series", "watching",
+            season = 2, episode = 4, pending = 3, watched = 10
+        )
+
+        val updated = advanceSeriesEpisode(series)
+
+        assertEquals(5, updated.episode)
+        assertEquals(11, updated.watched)
+        assertEquals(2, updated.pending)
+        assertEquals(series.status, updated.status)
+    }
+
+    @Test
+    fun pendingEpisodesNeverBecomeNegative() {
+        val series = TellaTitle(1, "Dark", 2017, "Drama", "series", "watching", pending = 0)
+
+        assertEquals(0, advanceSeriesEpisode(series).pending)
+    }
+
+    @Test
+    fun advancingEpisodeDoesNotChangeMovies() {
+        val movie = TellaTitle(2, "Duna", 2021, "Ficção", "movie", "planned")
+
+        assertEquals(movie, advanceSeriesEpisode(movie))
+    }
+
+    @Test
+    fun calculatesCountsProgressRatingsHoursAndGenres() {
+        val titles = listOf(
+            TellaTitle(1, "Dark", 2017, "Drama, Ficção", "series", "watching", watched = 10, pending = 2, rating = 5),
+            TellaTitle(2, "Ruptura", 2022, "Drama", "series", "completed", watched = 20, rating = 3),
+            TellaTitle(3, "Duna", 2021, "Ficção", "movie", "completed", rating = 4),
+            TellaTitle(4, "Filme", 2020, "", "movie", "planned")
+        )
+
+        val stats = calculateLibraryStats(titles)
+
+        assertEquals(2, stats.seriesCount)
+        assertEquals(2, stats.movieCount)
+        assertEquals(30, stats.watchedEpisodes)
+        assertEquals(2, stats.pendingEpisodes)
+        assertEquals(1, stats.completedMovies)
+        assertEquals(1, stats.completedSeries)
+        assertEquals(1, stats.watchingSeries)
+        assertEquals(1, stats.ratedCount)
+        assertEquals(4.0, stats.averageRating, 0.001)
+        assertEquals((30 * 45 + 110) / 60, stats.estimatedHours)
+        assertEquals(2, stats.finishedCount)
+        assertEquals(50, stats.completionPercent)
+        assertEquals(listOf("Drama" to 2, "Ficção" to 2), stats.genres)
+    }
+
+    @Test
+    fun emptyLibraryProducesZeroSafeStatistics() {
+        val stats = calculateLibraryStats(emptyList())
+
+        assertEquals(0, stats.seriesCount)
+        assertEquals(0, stats.movieCount)
+        assertEquals(0, stats.completionPercent)
+        assertEquals(0.0, stats.averageRating, 0.001)
+        assertTrue(stats.genres.isEmpty())
+    }
+
+    @Test
+    fun detectsDuplicateCatalogItemsAndLegacyItems() {
+        val existing = listOf(
+            TellaTitle(1, "Dark", 2017, "Drama", "series", "watching", catalogId = 123, catalogSource = "tvmaze"),
+            TellaTitle(2, "Minha Série", 2020, "Drama", "series", "planned")
+        )
+
+        assertTrue(isTitleAlreadyInLibrary(existing, TellaTitle(9, "Dark", 2017, "", "series", "planned", catalogId = 123, catalogSource = "TVMAZE")))
+        assertTrue(isTitleAlreadyInLibrary(existing, TellaTitle(10, "  Minha   Série ", 2020, "", "series", "planned")))
+    }
+
+    @Test
+    fun doesNotMarkDifferentTypeOrYearAsDuplicate() {
+        val existing = listOf(TellaTitle(1, "Duna", 2021, "Ficção", "movie", "planned"))
+
+        assertFalse(isTitleAlreadyInLibrary(existing, TellaTitle(2, "Duna", 2021, "Ficção", "series", "planned")))
+        assertFalse(isTitleAlreadyInLibrary(existing, TellaTitle(3, "Duna", 2024, "Ficção", "movie", "planned")))
+    }
+
+    @Test
+    fun doesNotConfuseDifferentCatalogSources() {
+        val existing = listOf(TellaTitle(1, "Dark", 2017, "Drama", "series", "watching", catalogId = 123, catalogSource = "tvmaze"))
+        val otherSource = TellaTitle(2, "Dark", 2017, "Drama", "series", "planned", catalogId = 123, catalogSource = "tmdb")
+
+        assertFalse(isTitleAlreadyInLibrary(existing, otherSource))
+        assertNotEquals(existing.single().catalogSource, otherSource.catalogSource)
+    }
+}
