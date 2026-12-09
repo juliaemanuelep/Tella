@@ -256,7 +256,7 @@ private fun TellaApp() {
     )) {
         Scaffold(
             containerColor = Bg,
-            bottomBar = { BottomNavigationBar(page) { page = it; search = "" } }
+            bottomBar = { BottomNavigationBar(page) { page = it; search = ""; showRecentHistory = false; pullDistance.floatValue = 0f } }
         ) { padding ->
             Box(Modifier.fillMaxSize().background(Bg).padding(padding), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
