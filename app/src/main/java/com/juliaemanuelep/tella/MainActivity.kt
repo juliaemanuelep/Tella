@@ -1431,7 +1431,7 @@ private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, l
 @Composable
 private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit, onFavoriteChange: (TellaTitle, Boolean) -> Unit) {
     val stats = calculateLibraryStats(titles)
-    val totalWatchedMinutes = stats.watchedEpisodes * 45 + stats.completedMovies * 110
+    val totalWatchedMinutes = stats.watchedEpisodes * 45
     val watchedMonths = totalWatchedMinutes / (60 * 24 * 30)
     val watchedDays = (totalWatchedMinutes % (60 * 24 * 30)) / (60 * 24)
     val watchedHours = (totalWatchedMinutes % (60 * 24)) / 60
