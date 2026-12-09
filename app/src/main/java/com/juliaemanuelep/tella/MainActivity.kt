@@ -500,6 +500,17 @@ private fun TellaApp() {
                         }
                     }
                 },
+                onMarkSeasonWatched = { season, counts ->
+                    val index = titles.indexOfFirst { it.id == item.id }
+                    if (index >= 0) {
+                        val old = titles[index]
+                        val updated = markSeasonWatched(old, season, counts)
+                        if (updated != old) {
+                            titles[index] = updated
+                            selected = updated
+                        }
+                    }
+                },
                 onStatusChange = { status ->
                     val index = titles.indexOfFirst { it.id == item.id }
                     if (index >= 0) {
@@ -757,6 +768,7 @@ private fun SeriesDetailScreen(
     item: TellaTitle,
     onBack: () -> Unit,
     onAdvance: (Map<Int, Int>) -> Unit,
+    onMarkSeasonWatched: (Int, Map<Int, Int>) -> Unit,
     onStatusChange: (String) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
@@ -845,8 +857,28 @@ private fun SeriesDetailScreen(
                     label = { Text("Temporada $season") })
             }
         }
-        Text("Temporada $selectedSeason · " + visibleEpisodes.size + " episódios",
-            color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 9.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Temporada $selectedSeason · " + visibleEpisodes.size + " episódios",
+                color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            val seasonAlreadyWatched = item.status == "completed" || selectedSeason < item.season
+            val canMarkSeason = !seasonAlreadyWatched && selectedSeason >= item.season &&
+                seasonCounts[selectedSeason] != null
+            if (canMarkSeason) {
+                TextButton(
+                    onClick = { onMarkSeasonWatched(selectedSeason, seasonCounts) },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text("Marcar temporada como assistida", color = Blue,
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            } else if (seasonAlreadyWatched) {
+                Text("Temporada assistida", color = Color(0xFF00E85B), fontSize = 10.sp)
+            }
+        }
         visibleEpisodes.forEach { episode ->
             val watched = item.status == "completed" || episode.season < item.season ||
                 (episode.season == item.season && episode.number < item.episode)
