@@ -848,10 +848,6 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     val favorites = titles.filter { it.rating >= 4 }.sortedWith(compareByDescending<TellaTitle> { it.rating }.thenBy { it.name })
     if (favorites.isEmpty()) EmptyState("Avalie seus títulos para montar seus favoritos.")
     else MovieGrid(favorites, onOpen)
-    SectionHeader("ADICIONADOS RECENTEMENTE")
-    val recentTitles = titles.sortedByDescending { it.id }.take(6)
-    if (recentTitles.isEmpty()) EmptyState("Sua biblioteca ainda está vazia.")
-    else MovieGrid(recentTitles, onOpen)
 }
 
 @Composable
