@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1029,6 +1030,81 @@ private fun CatalogPosterGrid(items: List<CatalogShow>, onOpen: (CatalogShow) ->
 }
 
 @Composable
+private fun MovieDetailActions(
+    alreadyAdded: Boolean,
+    isWatched: Boolean,
+    onAdd: () -> Unit,
+    onSetWatched: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val green = Color(0xFF00E85B)
+    val outline = Color(0xFF555555)
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (!alreadyAdded) {
+            Box(
+                Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(50))
+                    .background(Color.White).clickable(onClick = onAdd),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BookmarkGlyph(Color(0xFF111111), filled = false, size = 22.dp)
+                    Text("Adicionar à lista", color = Color(0xFF111111), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Box(
+                Modifier.size(58.dp).clip(CircleShape).border(2.dp, outline, CircleShape)
+                    .clickable { onSetWatched(true) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("✓", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Normal)
+            }
+        } else {
+            Box(
+                Modifier.size(58.dp).clip(CircleShape).border(2.dp, green, CircleShape)
+                    .clickable { onSetWatched(!isWatched) },
+                contentAlignment = Alignment.Center
+            ) {
+                BookmarkGlyph(green, filled = true, size = 24.dp)
+            }
+            Box(
+                Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(50))
+                    .border(2.dp, outline, RoundedCornerShape(50))
+                    .clickable { onSetWatched(!isWatched) },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (isWatched) Text("✓", color = Color.White, fontSize = 18.sp)
+                    Text(if (isWatched) "Assistido" else "Marcar como visto",
+                        color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BookmarkGlyph(color: Color, filled: Boolean, size: androidx.compose.ui.unit.Dp) {
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val shape = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.22f, h * 0.08f)
+            lineTo(w * 0.78f, h * 0.08f)
+            quadraticTo(w * 0.86f, h * 0.08f, w * 0.86f, h * 0.18f)
+            lineTo(w * 0.86f, h * 0.92f)
+            lineTo(w * 0.50f, h * 0.68f)
+            lineTo(w * 0.14f, h * 0.92f)
+            lineTo(w * 0.14f, h * 0.18f)
+            quadraticTo(w * 0.14f, h * 0.08f, w * 0.22f, h * 0.08f)
+            close()
+        }
+        if (filled) drawPath(shape, color)
+        else drawPath(shape, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+    }
+}
+
+@Composable
 private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, loadingSimilar: Boolean, alreadyAdded: Boolean, isWatched: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onSetWatched: (Boolean) -> Unit, onOpenSimilar: (CatalogShow) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("‹", color = Txt, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 16.dp))
@@ -1039,25 +1115,19 @@ private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, l
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE090C12)))))
         Text(show.name, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(20.dp))
     }
-    if (show.type != "movie") {
+    if (show.type == "movie") {
+        MovieDetailActions(
+            alreadyAdded = alreadyAdded,
+            isWatched = isWatched,
+            onAdd = onAdd,
+            onSetWatched = onSetWatched,
+            modifier = Modifier.padding(top = 18.dp)
+        )
+    } else {
         Button(onClick = onAdd, enabled = !alreadyAdded, modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
             colors = ButtonDefaults.buttonColors(containerColor = if (alreadyAdded) Panel2 else Blue,
                 contentColor = if (alreadyAdded) Muted else Color(0xFF071426))) {
             Text(if (alreadyAdded) "Já está na sua biblioteca" else "＋  Adicionar à lista", fontWeight = FontWeight.Bold)
-        }
-    } else if (!alreadyAdded) {
-        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
-            Text("＋  Adicionar à lista", fontWeight = FontWeight.Bold)
-        }
-        OutlinedButton(onClick = { onSetWatched(true) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text("✓  Adicionar como assistido", color = Blue, fontWeight = FontWeight.Bold)
-        }
-    } else {
-        Button(onClick = { onSetWatched(!isWatched) }, modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = if (isWatched) Panel2 else Blue,
-                contentColor = if (isWatched) Txt else Color(0xFF071426))) {
-            Text(if (isWatched) "✓ Assistido · Desfazer" else "Marcar como assistido", fontWeight = FontWeight.Bold)
         }
     }
     Text((if (show.year > 0) "Lançamento · " + show.year else "Ano não informado") + (if (show.type == "series") " · Série" else " · Filme"), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 20.dp))
