@@ -990,27 +990,46 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
 
 @Composable
 private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit, releaseInfo: TellaReleaseInfo? = null) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Poster(item.name, Modifier.size(width = 58.dp, height = 78.dp), item.posterUrl)
-        Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
-            Text(item.name, color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("T" + item.season + " · E" + item.episode, color = Color(0xFFC4CEDB), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
-            Text(item.genre, color = Muted, fontSize = 11.sp)
-            Text(item.pending.toString() + " episódios pendentes", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Poster(item.name, Modifier.size(width = 48.dp, height = 66.dp), item.posterUrl)
+        Column(Modifier.weight(1f).padding(start = 10.dp, end = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                item.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "T${item.season} · E${item.episode}  ·  ${item.pending} pendentes",
+                color = Color(0xFFC4CEDB), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            if (item.genre.isNotBlank()) {
+                Text(item.genre, color = Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             releaseInfo?.let { info ->
-                releaseCountdownText(info)?.let {
-                    Text(it, color = Blue, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                val countdown = releaseCountdownText(info)
+                val nextEpisode = if (info.episodeName.isNotBlank()) {
+                    "Próximo: T${info.season} E${info.episode} · ${info.episodeName}"
+                } else null
+                if (countdown != null) {
+                    Text(countdown, color = Blue, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (info.episodeName.isNotBlank()) {
-                    Text("Próximo: T" + info.season + " · E" + info.episode + " — " + info.episodeName,
-                        color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (nextEpisode != null) {
+                    Text(nextEpisode, color = Muted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Text(statusText(item.status), color = Color(0xFFA9CFFF), fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(statusText(item.status), color = Color(0xFFA9CFFF), fontSize = 9.sp, maxLines = 1)
         }
-        Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF10243B)).border(1.dp, Color(0xFF34506F), CircleShape).clickable(onClick = onAction),
-            contentAlignment = Alignment.Center) { Text(if (item.status == "planned") "+" else "✓", color = Color(0xFF8EC0FF), fontSize = 17.sp) }
+        Box(
+            Modifier.size(30.dp).clip(CircleShape)
+                .background(Color(0xFF10243B))
+                .border(1.dp, Color(0xFF34506F), CircleShape)
+                .clickable(onClick = onAction),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(if (item.status == "planned") "+" else "✓", color = Color(0xFF8EC0FF), fontSize = 15.sp)
+        }
     }
     HorizontalDivider(color = Color(0xFF1B2635))
 }
