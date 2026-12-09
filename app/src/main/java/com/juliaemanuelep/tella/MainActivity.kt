@@ -805,20 +805,24 @@ private fun SeriesDetailScreen(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val bg = Color(0xFFF3F3F1)
+    val card = Color.White
+    val ink = Color(0xFF252525)
+    val muted = Color(0xFF777777)
+    val accent = Color(0xFFE2D65A)
     var episodes by remember(item.id, item.catalogId) { mutableStateOf<List<TellaEpisode>>(emptyList()) }
     var loading by remember(item.id, item.catalogId) { mutableStateOf(false) }
     var loadError by remember(item.id, item.catalogId) { mutableStateOf("") }
     var selectedSeason by remember(item.id) { mutableIntStateOf(item.season.coerceAtLeast(1)) }
+    var detailTab by remember(item.id) { mutableStateOf("episodes") }
 
     LaunchedEffect(item.catalogId, item.catalogSource) {
         if (item.catalogId > 0 && item.catalogSource == "tvmaze") {
             loading = true
-            loadError = ""
             try {
                 episodes = withContext(Dispatchers.IO) { getTvMazeEpisodes(item.catalogId) }
                 if (episodes.isNotEmpty() && episodes.none { it.season == selectedSeason }) {
-                    selectedSeason = episodes.firstOrNull { it.season >= item.season }?.season
-                        ?: episodes.last().season
+                    selectedSeason = episodes.firstOrNull { it.season >= item.season }?.season ?: episodes.last().season
                 }
             } catch (_: Exception) {
                 loadError = "Não foi possível carregar os episódios. Verifique sua conexão."
@@ -826,144 +830,117 @@ private fun SeriesDetailScreen(
             loading = false
         }
     }
-
+    val seasons = episodes.map { it.season }.distinct().sorted()
+    val visibleEpisodes = episodes.filter { it.season == selectedSeason }.sortedBy { it.number }
     val seasonCounts = episodes.groupBy { it.season }.mapValues { (_, list) -> list.maxOfOrNull { it.number } ?: 0 }
     LaunchedEffect(episodes, item.watched, item.watchedMinutes) {
         if (episodes.isNotEmpty() && item.watched > 0) onRuntimeSync(episodes)
     }
-    val seasons = episodes.map { it.season }.distinct().sorted()
-    val visibleEpisodes = episodes.filter { it.season == selectedSeason }.sortedBy { it.number }
 
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("‹", color = Txt, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 16.dp))
-        Text("Detalhes da série", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-    }
-    Box(Modifier.fillMaxWidth().height(270.dp).clip(RoundedCornerShape(18.dp)).background(Panel2)) {
-        if (item.posterUrl.isNotBlank()) AsyncImage(
-            model = item.posterUrl, contentDescription = "Pôster de " + item.name,
-            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
-        )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF0090C12)))))
-        Text(item.name, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.align(Alignment.BottomStart).padding(20.dp))
-    }
-    Text((if (item.year > 0) item.year.toString() else "Ano não informado") + " · " + item.genre,
-        color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp))
-    Text("Status: " + statusText(item.status), color = Blue, fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp))
-    Text("Progresso: " + item.watched + " episódios assistidos · " + item.pending + " pendentes",
-        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (item.status == "watching") {
-            OutlinedButton(
-                onClick = { onStatusChange("paused") },
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8D98A8)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Txt)
-            ) {
-                Text("Parada", fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(bg).padding(bottom = 12.dp)) {
+        Box(Modifier.fillMaxWidth().height(230.dp).background(Color.DarkGray)) {
+            if (item.posterUrl.isNotBlank()) AsyncImage(model = item.posterUrl, contentDescription = "Capa de " + item.name,
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xEE000000)))))
+            Text("‹", color = Color.White, fontSize = 34.sp,
+                modifier = Modifier.align(Alignment.TopStart).clickable(onClick = onBack).padding(14.dp))
+            Text("⋯", color = Color.White, fontSize = 25.sp, modifier = Modifier.align(Alignment.TopEnd).padding(15.dp))
+            Column(Modifier.align(Alignment.BottomStart).padding(17.dp)) {
+                Text(item.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text((if (item.year > 0) item.year.toString() + " · " else "") +
+                    listOfNotNull(item.genre.takeIf { it.isNotBlank() }, statusText(item.status)).joinToString(" · "),
+                    color = Color.White, fontSize = 12.sp)
             }
-        } else if (item.status == "paused") {
-            Text("Parada", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Row(Modifier.fillMaxWidth().background(card)) {
+            listOf("about" to "ABOUT", "episodes" to "EPISODES").forEach { (key, label) ->
+                Column(Modifier.weight(1f).clickable { detailTab = key }.padding(top = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(label, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(11.dp))
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (detailTab == key) accent else Color.Transparent))
+                }
+            }
+        }
+        if (detailTab == "about") {
+            Column(Modifier.padding(16.dp)) {
+                Text("SOBRE", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(item.summary.ifBlank { "Sinopse não disponível para esta série." },
+                    color = muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 9.dp))
+                Text("SEU PROGRESSO", color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 20.dp))
+                Text(item.watched.toString() + " episódios assistidos · " + item.pending + " pendentes",
+                    color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text("Editar série") }
+                    OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text("Excluir") }
+                }
+                if (item.status == "watching") TextButton(onClick = { onStatusChange("paused") }) { Text("Pausar acompanhamento") }
+            }
         } else {
-            Text(
-                if (item.status == "completed") "Concluída" else "Quero assistir",
-                color = Muted, fontSize = 13.sp
-            )
-        }
-    }
-    if (item.summary.isNotBlank()) Text(item.summary, color = Txt, fontSize = 14.sp, lineHeight = 21.sp,
-        modifier = Modifier.padding(top = 12.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("TEMPORADAS E EPISÓDIOS", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        if (seasons.isNotEmpty()) Text(seasons.size.toString() + " temporadas", color = Muted, fontSize = 11.sp)
-    }
-    if (loading) {
-        Box(Modifier.fillMaxWidth().padding(22.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = Blue)
-        }
-    } else if (loadError.isNotBlank()) {
-        Text(loadError, color = Color(0xFFFF9B9B), fontSize = 12.sp)
-        Text("Feche e abra os detalhes para tentar novamente.", color = Muted, fontSize = 11.sp)
-    } else if (episodes.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            seasons.forEach { season ->
-                FilterChip(selected = selectedSeason == season, onClick = { selectedSeason = season },
-                    label = { Text("Temporada $season") })
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Temporada $selectedSeason · " + visibleEpisodes.size + " episódios",
-                color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            val seasonAlreadyWatched = item.status == "completed" || selectedSeason < item.season
-            val canMarkSeason = !seasonAlreadyWatched && selectedSeason >= item.season &&
-                seasonCounts[selectedSeason] != null
-            if (canMarkSeason) {
-                TextButton(
-                    onClick = { onMarkSeasonWatched(selectedSeason, episodes) },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text("Marcar temporada como assistida", color = Blue,
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            } else if (seasonAlreadyWatched) {
-                Text("Temporada assistida", color = Color(0xFF00E85B), fontSize = 10.sp)
-            }
-        }
-        visibleEpisodes.forEach { episode ->
-            val watched = item.status == "completed" || episode.season < item.season ||
-                (episode.season == item.season && episode.number < item.episode)
-            val isNext = episode.season == item.season && episode.number == item.episode
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel)
-                .border(1.dp, if (isNext) Blue else Line, RoundedCornerShape(12.dp)).padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("S%02d · E%02d".format(episode.season, episode.number),
-                        color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(9.dp))
-                    Text(episode.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f))
-                    if (watched) Text("✓", color = Color(0xFF00E85B), fontSize = 18.sp)
-                }
-                if (episode.airDate.isNotBlank() || episode.runtime > 0) {
-                    Text(listOfNotNull(episode.airDate.takeIf { it.isNotBlank() },
-                        episode.runtime.takeIf { it > 0 }?.let { "$it min" }).joinToString(" · "),
-                        color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
-                }
-                if (episode.summary.isNotBlank()) Text(episode.summary, color = Muted, fontSize = 11.sp,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                if (isNext && !watched) {
-                    Button(onClick = { onAdvance(episodes) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
-                        Text("✓  Marcar como assistido", fontWeight = FontWeight.Bold)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                Text("WATCH NEXT", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 13.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(card)
+                    .clickable { if (episodes.isNotEmpty()) onAdvance(episodes) }.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Poster(item.name, Modifier.size(width = 82.dp, height = 72.dp), item.posterUrl)
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text("S%02d | E%02d".format(item.season, item.episode), color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("Próximo episódio", color = muted, fontSize = 11.sp)
                     }
-                } else if (!watched) {
-                    Text("Ainda não assistido", color = Muted, fontSize = 10.sp,
-                        modifier = Modifier.padding(top = 7.dp))
+                    Text("✓", color = muted, fontSize = 22.sp)
+                }
+                Text("ALL EPISODES", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 15.dp))
+                if (loading) CircularProgressIndicator(color = accent, modifier = Modifier.align(Alignment.CenterHorizontally))
+                else if (loadError.isNotBlank()) Text(loadError, color = Color(0xFFB3261E), fontSize = 12.sp)
+                else if (episodes.isNotEmpty()) {
+                    seasons.forEach { season ->
+                        val count = episodes.count { it.season == season }
+                        Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(5.dp))
+                            .background(card).clickable { selectedSeason = season }.padding(13.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("Season " + season, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f))
+                            Text(count.toString() + " episódios", color = muted, fontSize = 11.sp)
+                            Text(if (selectedSeason == season) "⌃" else "⌄", color = muted, modifier = Modifier.padding(start = 12.dp))
+                        }
+                        if (selectedSeason == season) visibleEpisodes.forEach { episode ->
+                            val watched = item.status == "completed" || episode.season < item.season ||
+                                (episode.season == item.season && episode.number < item.episode)
+                            val isNext = episode.season == item.season && episode.number == item.episode
+                            Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(5.dp))
+                                .background(card).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Poster(item.name, Modifier.size(width = 68.dp, height = 58.dp), item.posterUrl)
+                                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                    Text("S%02d | E%02d".format(episode.season, episode.number),
+                                        color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                    Text(episode.name, color = muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    if (episode.airDate.isNotBlank()) Text(episode.airDate, color = muted, fontSize = 9.sp)
+                                }
+                                if (watched) Text("✓", color = muted, fontSize = 20.sp)
+                                else if (isNext) TextButton(onClick = { onAdvance(episodes) }) { Text("✓", color = muted) }
+                            }
+                        }
+                    }
+                    val alreadyWatched = item.status == "completed" || selectedSeason < item.season
+                    if (!alreadyWatched && seasonCounts[selectedSeason] != null) {
+                        TextButton(onClick = { onMarkSeasonWatched(selectedSeason, episodes) }) {
+                            Text("Marcar temporada como assistida", color = ink)
+                        }
+                    }
                 } else {
-                    Text("Assistido", color = Color(0xFF00E85B), fontSize = 10.sp,
-                        modifier = Modifier.padding(top = 7.dp))
+                    Text("Não há episódios detalhados disponíveis no catálogo.", color = muted, fontSize = 12.sp,
+                        modifier = Modifier.padding(12.dp))
+                    TextButton(onClick = { onAdvance(episodes) }) { Text("Marcar próximo episódio como assistido") }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = onEdit) { Text("Editar série", color = ink) }
+                    TextButton(onClick = onDelete) { Text("Excluir", color = Color(0xFFB3261E)) }
                 }
             }
-            Spacer(Modifier.height(8.dp))
         }
-    } else {
-        Text("Esta série não tem episódios detalhados disponíveis no catálogo.",
-            color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
-        Text("Temporada atual: ${item.season} · Próximo episódio: ${item.episode}",
-            color = Txt, fontSize = 13.sp)
-        Button(onClick = { onAdvance(episodes) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
-            Text("Marcar próximo episódio como assistido")
-        }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = onEdit) { Text("Editar série", color = Blue) }
-        TextButton(onClick = onDelete) { Text("Excluir", color = Color(0xFFFF7777)) }
     }
 }
 
