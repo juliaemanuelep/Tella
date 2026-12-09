@@ -296,7 +296,7 @@ private fun TellaApp() {
     )) {
         Scaffold(
             containerColor = Bg,
-            bottomBar = { if (page != "statistics") BottomNavigationBar(if (showSettings) "profile" else page) {
+            bottomBar = { if (page != "statistics") BottomNavigationBar(if (showSettings) "profile" else page, compactSeries = page == "series") {
                 showSettings = false
                 page = it; search = ""; showRecentHistory = false; pullDistance.floatValue = 0f
             } }
@@ -336,7 +336,7 @@ private fun TellaApp() {
                 } else {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
-                    if (page != "statistics") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
+                    if (page != "statistics" && page != "series") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
                     Column(Modifier.weight(1f).fillMaxWidth()
                         .nestedScroll(historyPullConnection)
                         .verticalScroll(mainScrollState)
@@ -752,9 +752,14 @@ private fun Header(onSettings: () -> Unit) {
 }
 
 @Composable
-private fun BottomNavigationBar(current: String, onSelect: (String) -> Unit) {
-    val items = listOf("series" to ("▤" to "Séries"), "movies" to ("▣" to "Filmes"), "discover" to ("⌕" to "Descobrir"), "profile" to ("◉" to "Perfil"))
-    Row(Modifier.fillMaxWidth().background(Color(0xFF0C121D)).border(0.5.dp, Line).navigationBarsPadding().height(62.dp),
+private fun BottomNavigationBar(current: String, compactSeries: Boolean = false, onSelect: (String) -> Unit) {
+    val items = if (compactSeries) {
+        listOf("series" to ("▤" to "Episodes"), "discover" to ("⌕" to "Discover"), "profile" to ("◉" to "Profile"))
+    } else {
+        listOf("series" to ("▤" to "Séries"), "movies" to ("▣" to "Filmes"), "discover" to ("⌕" to "Descobrir"), "profile" to ("◉" to "Perfil"))
+    }
+    Row(Modifier.fillMaxWidth().background(Color(0xFF0C121D)).border(0.5.dp, Line)
+        .navigationBarsPadding().height(62.dp),
         horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
         items.forEach { (key, pair) ->
             Column(Modifier.weight(1f).fillMaxHeight().clickable { onSelect(key) },
