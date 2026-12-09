@@ -760,14 +760,30 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
     onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit, onAddCatalog: (CatalogShow) -> Unit) {
     var catalogType by remember { mutableStateOf("series") }
     var results by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
+    var suggestions by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
+    var suggestionsLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var suggestionError by remember { mutableStateOf("") }
     LaunchedEffect(search, catalogType, tmdbApiKey) {
         if (search.trim().length < 2) {
             results = emptyList()
             error = ""
             loading = false
+            suggestionsLoading = true
+            suggestionError = ""
+            try {
+                suggestions = withContext(Dispatchers.IO) {
+                    if (catalogType == "series") getSuggestedTvMaze() else getSuggestedTmdbMovies(tmdbApiKey)
+                }
+            } catch (_: Exception) {
+                suggestions = emptyList()
+                suggestionError = if (catalogType == "movie" && tmdbApiKey.isBlank()) "Configure sua chave gratuita do TMDB nas Configurações para ver sugestões de filmes." else "Não foi possível carregar sugestões. Verifique sua conexão."
+            }
+            suggestionsLoading = false
         } else {
+            suggestions = emptyList()
+            suggestionError = ""
             kotlinx.coroutines.delay(450)
             loading = true
             error = ""
@@ -789,20 +805,6 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
         FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") })
         FilterChip(selected = catalogType == "movie", onClick = { catalogType = "movie"; results = emptyList(); error = "" }, label = { Text("Filmes") })
     }
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("Em alta", "Mais bem avaliados", "Lançamentos", "Drama", "Ficção").forEach { label ->
-            Surface(color = Panel2, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
-                Text(label, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-            }
-        }
-    }
-    Surface(color = BlueDark, shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF244A78)),
-        modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(17.dp)) {
-            Text("Encontre sua próxima história", color = Txt, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text("Explore títulos e adicione séries ou filmes à sua biblioteca pessoal.", color = Color(0xFFC2D2E5), fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
-        }
-    }
     if (search.trim().length >= 2) {
         SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes")
         if (loading) {
@@ -817,9 +819,20 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
             }
         }
     } else {
-        SectionHeader("MINHA BIBLIOTECA", "Séries e filmes cadastrados")
-        val filtered = titles.filter { search.isBlank() || it.name.contains(search, ignoreCase = true) }
-        MovieGrid(filtered, onOpen)
+        SectionHeader("SUGESTÕES PARA VOCÊ", if (catalogType == "series") "Séries populares do catálogo" else "Filmes populares do TMDB")
+        if (suggestionsLoading) {
+            Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
+        } else if (suggestionError.isNotBlank()) {
+            Text(suggestionError, color = Muted, fontSize = 12.sp)
+        } else if (suggestions.isEmpty()) {
+            EmptyState("Nenhuma sugestão disponível no momento.")
+        } else {
+            suggestions.forEach { show ->
+                val alreadyAdded = titles.any { it.catalogId == show.id && it.catalogSource == show.source } ||
+                    (show.source == "tvmaze" && titles.any { it.type == "series" && it.catalogId == show.id && it.catalogSource.isBlank() })
+                CatalogResultRow(show, alreadyAdded) { onAddCatalog(show) }
+            }
+        }
     }
     Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
