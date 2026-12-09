@@ -88,6 +88,42 @@ private fun TellaApp() {
     LaunchedEffect(titles) {
         snapshotFlow { titles.toList() }.collect { saveTitles(context, it) }
     }
+
+    // Reconstrói o tempo real das séries já existentes, inclusive registros antigos
+    // que foram adicionados manualmente e ainda não tinham vínculo com o TVmaze.
+    LaunchedEffect(titles.map { listOf(it.id, it.name, it.year, it.catalogId, it.catalogSource, it.watched) }) {
+        val snapshot = titles.filter { it.type == "series" && it.watched > 0 }
+        val resolved = withContext(Dispatchers.IO) {
+            snapshot.associate { item ->
+                item.id to runCatching {
+                    val catalog = if (item.catalogId > 0 && item.catalogSource == "tvmaze") {
+                        CatalogShow(item.catalogId, item.name, item.year, item.genre, item.posterUrl, item.summary)
+                    } else {
+                        val matches = searchTvMaze(item.name)
+                        val exactName = matches.filter { it.name.trim().equals(item.name.trim(), ignoreCase = true) }
+                        exactName.firstOrNull { item.year <= 0 || it.year == item.year }
+                            ?: exactName.firstOrNull()
+                    }
+                    val episodes = if (catalog == null) emptyList() else getTvMazeEpisodes(catalog.id)
+                    catalog to episodes
+                }.getOrNull()
+            }
+        }
+        resolved.forEach { (id, result) ->
+            if (result != null) {
+                val (catalog, episodes) = result
+                val index = titles.indexOfFirst { it.id == id }
+                if (index >= 0 && episodes.isNotEmpty()) {
+                    val current = titles[index]
+                    val linked = if (catalog != null && current.catalogId <= 0) {
+                        current.copy(catalogId = catalog.id, catalogSource = "tvmaze")
+                    } else current
+                    val updated = syncWatchedRuntime(linked, episodes)
+                    if (updated != current) titles[index] = updated
+                }
+            }
+        }
+    }
     var page by remember { mutableStateOf("series") }
     var showRecentHistory by remember { mutableStateOf(false) }
     val mainScrollState = rememberScrollState()
