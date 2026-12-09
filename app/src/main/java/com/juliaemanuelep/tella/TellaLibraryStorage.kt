@@ -26,7 +26,8 @@ private fun parseStoredTitles(stored: String): List<TellaTitle> {
                 posterUrl = item.optString("posterUrl"),
                 summary = item.optString("summary"),
                 catalogId = item.optInt("catalogId"),
-                catalogSource = item.optString("catalogSource")
+                catalogSource = item.optString("catalogSource"),
+                lastWatchedAt = item.optLong("lastWatchedAt")
             ))
         }
     }
@@ -97,6 +98,7 @@ internal fun saveTitles(context: Context, titles: List<TellaTitle>) {
             put("summary", title.summary)
             put("catalogId", title.catalogId)
             put("catalogSource", title.catalogSource)
+            put("lastWatchedAt", title.lastWatchedAt)
         })
     }
     editor.putString("titles", array.toString()).apply()
@@ -161,7 +163,8 @@ internal fun mergeTitleLibraries(local: List<TellaTitle>, cloud: List<TellaTitle
                 posterUrl = existing.posterUrl.ifBlank { incoming.posterUrl },
                 summary = existing.summary.ifBlank { incoming.summary },
                 catalogId = if (existing.catalogId > 0) existing.catalogId else incoming.catalogId,
-                catalogSource = existing.catalogSource.ifBlank { incoming.catalogSource }
+                catalogSource = existing.catalogSource.ifBlank { incoming.catalogSource },
+                lastWatchedAt = maxOf(existing.lastWatchedAt, incoming.lastWatchedAt)
             )
         }
     }
