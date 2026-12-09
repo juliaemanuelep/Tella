@@ -991,91 +991,119 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
         onEpisode(item.id, catalogEpisodes[item.id].orEmpty())
     }
 
+    @Composable
+    fun seriesGroup(title: String, subtitle: String, items: List<TellaTitle>, planned: Boolean = false) {
+        Column(
+            Modifier.fillMaxWidth()
+                .padding(top = 17.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFF101722))
+                .border(1.dp, Color(0xFF202D3D), RoundedCornerShape(18.dp))
+                .padding(horizontal = 13.dp, vertical = 12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 7.dp)) {
+                Box(Modifier.width(3.dp).height(28.dp).clip(RoundedCornerShape(4.dp)).background(Blue))
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(title, color = Txt, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
+                    Text(subtitle, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
+                }
+                Text(items.size.toString().padStart(2, '0'), color = Color(0xFF91BFFF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            if (items.isEmpty()) {
+                Text(if (planned) "Suas próximas séries aparecerão aqui." else "Nenhuma série nesta seção.",
+                    color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 15.dp))
+            } else {
+                items.forEachIndexed { index, item ->
+                    SeriesRow(item, { onOpen(item) }, {
+                        if (planned) {
+                            val position = titles.indexOfFirst { it.id == item.id }
+                            if (position >= 0) titles[position] = titles[position].copy(status = "watching")
+                        } else advance(item)
+                    }, releaseInfo[item.id])
+                    if (index != items.lastIndex) HorizontalDivider(
+                        color = Color(0xFF263548),
+                        modifier = Modifier.padding(start = 61.dp),
+                        thickness = 0.7.dp
+                    )
+                }
+            }
+        }
+    }
+
+    PageTitle("Séries", "SUA BIBLIOTECA")
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF111A27))
+            .border(1.dp, Color(0xFF26364B), RoundedCornerShape(14.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING").forEach { (key, label) ->
+            Box(
+                Modifier.weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (tab == key) Color(0xFF1A3B63) else Color.Transparent)
+                    .clickable { onTab(key) }
+                    .padding(vertical = 11.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(label, color = if (tab == key) Color(0xFFDCEBFF) else Muted,
+                    fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
+            }
+        }
+    }
+
     if (showRecentHistory) {
         val recent = titles.filter { it.type == "series" && it.lastWatchedAt > 0L }
             .sortedByDescending { it.lastWatchedAt }.take(6)
-        SectionHeader("ÚLTIMOS ASSISTIDOS", "Séries")
-        if (recent.isEmpty()) EmptyState("Os episódios assistidos aparecerão aqui.")
-        recent.forEach { item -> SeriesRow(item, { onOpen(item) }, { advance(item) }, releaseInfo[item.id]) }
-        HorizontalDivider(color = Line)
+        seriesGroup("ÚLTIMOS ASSISTIDOS", "Atividade recente", recent)
     }
-    PageTitle("Séries")
-    TabRowTella(listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING"), tab, onTab)
+
     if (tab == "watching") {
         val watching = titles.filter { it.type == "series" && it.status == "watching" }
-        SectionHeader("ASSISTIR A SEGUIR", watching.size.toString() + " séries")
-        if (watching.isEmpty()) EmptyState("Nenhuma série em acompanhamento.")
-        watching.forEach { item -> SeriesRow(item, { onOpen(item) }, { advance(item) }, releaseInfo[item.id]) }
         val planned = titles.filter { it.type == "series" && it.status == "planned" }
-        SectionHeader("NÃO INICIADAS", planned.size.toString() + " séries")
-        planned.forEach { item ->
-            SeriesRow(item, { onOpen(item) }, {
-                val index = titles.indexOfFirst { it.id == item.id }
-                if (index >= 0) titles[index] = item.copy(status = "watching")
-            }, releaseInfo[item.id])
-        }
+        seriesGroup("EM ANDAMENTO", "Continue de onde parou", watching)
+        seriesGroup("PARA COMEÇAR", "Séries na sua lista", planned, planned = true)
     } else {
         val upcoming = titles.filter { it.type == "series" && it.status != "completed" && releaseInfo.containsKey(it.id) }
             .sortedBy { releaseInfo[it.id]?.date.orEmpty() }
-        SectionHeader("RETORNOS E PRÓXIMOS EPISÓDIOS", upcoming.size.toString() + " séries")
-        if (upcoming.isEmpty()) EmptyState("Ainda não há datas de retorno confirmadas para suas séries.")
-        upcoming.forEach { item -> SeriesRow(item, { onOpen(item) }, { advance(item) }, releaseInfo[item.id]) }
+        seriesGroup("PRÓXIMOS EPISÓDIOS", "Retornos e estreias confirmadas", upcoming)
     }
 }
 
 @Composable
 private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit, releaseInfo: TellaReleaseInfo? = null) {
-    val isPlanned = item.status == "planned"
     Row(
         Modifier.fillMaxWidth()
-            .padding(vertical = 7.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFF141A25))
-            .border(1.dp, Color(0xFF202B3A), RoundedCornerShape(20.dp))
+            .height(78.dp)
             .clickable(onClick = onOpen)
-            .height(116.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Poster(
-            item.name,
-            Modifier.width(88.dp).fillMaxHeight(),
-            item.posterUrl
-        )
+        Poster(item.name, Modifier.width(47.dp).height(64.dp), item.posterUrl)
         Column(
-            Modifier.weight(1f).padding(start = 14.dp, end = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            Modifier.weight(1f).padding(start = 12.dp, end = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text(
-                item.name,
-                color = Txt,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Text(item.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 "T%02d  ·  E%02d".format(item.season.coerceAtLeast(1), item.episode.coerceAtLeast(1)),
-                color = Color(0xFFB9C5D5),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1
+                color = Color(0xFF9FC8FF), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
             )
         }
         Box(
-            Modifier.padding(end = 13.dp)
-                .size(38.dp)
+            Modifier.size(30.dp)
                 .clip(CircleShape)
-                .background(if (isPlanned) Color(0xFF10243B) else Color(0xFF142C45))
-                .border(1.5.dp, Color(0xFF3C6590), CircleShape)
+                .background(Color(0xFF172B43))
+                .border(1.dp, Color(0xFF34577E), CircleShape)
                 .clickable(onClick = onAction),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                if (isPlanned) "+" else "✓",
-                color = Color(0xFF9BCBFF),
-                fontSize = if (isPlanned) 23.sp else 19.sp,
-                fontWeight = FontWeight.Medium
-            )
+            Text(if (item.status == "planned") "+" else "✓",
+                color = Color(0xFF9BCBFF), fontSize = if (item.status == "planned") 20.sp else 15.sp,
+                fontWeight = FontWeight.Bold)
         }
     }
 }
