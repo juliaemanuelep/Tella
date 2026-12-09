@@ -293,7 +293,10 @@ private fun TellaApp() {
                             "statistics" -> StatisticsScreen(titles, { page = "profile" }, { selected = it })
                             else -> ProfileScreen(titles, { stat ->
                                 if (stat == "Tempo assistido") page = "statistics" else statDetail = stat
-                            }, { apiKeyDraft = tmdbApiKey; showSettings = true }, { selected = it })
+                            }, { apiKeyDraft = tmdbApiKey; showSettings = true }, { selected = it }) { title, favorite ->
+                                val index = titles.indexOfFirst { it.id == title.id }
+                                if (index >= 0) titles[index] = titles[index].copy(favorite = favorite)
+                            }
                         }
                         Spacer(Modifier.height(24.dp))
                     }
@@ -825,153 +828,105 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
 }
 
 @Composable
-private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit) {
-    val libraryStats = calculateLibraryStats(titles)
-    val seriesCount = libraryStats.seriesCount
-    val movieCount = libraryStats.movieCount
-    val watchedEpisodes = libraryStats.watchedEpisodes
-    val pendingEpisodes = libraryStats.pendingEpisodes
-    val completedMovies = libraryStats.completedMovies
-    val completedSeries = libraryStats.completedSeries
-    val watchingSeries = libraryStats.watchingSeries
-    val pausedSeries = libraryStats.pausedSeries
-    val plannedSeries = libraryStats.plannedSeries
-    val ratedCount = libraryStats.ratedCount
-    val averageRating = libraryStats.averageRating
-    val totalHours = libraryStats.estimatedHours
-    val rated = titles.filter { it.rating in 1..5 }.sortedByDescending { it.rating }
-    val genreStats = libraryStats.genres
-    val finishedCount = libraryStats.finishedCount
-    val completionRate = libraryStats.completionPercent
+private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit, onFavoriteChange: (TellaTitle, Boolean) -> Unit) {
+    val stats = calculateLibraryStats(titles)
+    val viewed = titles.count { it.status == "completed" }
+    val series = titles.filter { it.type == "series" }
+    val movies = titles.filter { it.type == "movie" }
+    val favoriteSeries = series.filter { it.favorite }
+    val favoriteMovies = movies.filter { it.favorite }
+    var picker by remember { mutableStateOf<String?>(null) }
     PageTitle("Perfil", "SUA CONTA")
-    Box(Modifier.fillMaxWidth().height(125.dp).clip(RoundedCornerShape(12.dp))
-        .background(Brush.linearGradient(listOf(Color(0xFF142B48), Color(0xFF1B4B79), Panel)))) {
-        Text("T", color = Color(0xFFE3F0FF), fontSize = 24.sp, fontWeight = FontWeight.Black,
-            modifier = Modifier.align(Alignment.BottomStart).padding(18.dp))
-        TextButton(onClick = onEdit, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)) { Text("Configurações", color = Txt) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Meu perfil", color = Txt, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Sua coleção pessoal · " + titles.size + " títulos", color = Muted, fontSize = 12.sp)
+        }
+        TextButton(onClick = onEdit) { Text("Configurações", color = Blue) }
     }
-    Text("Meu perfil", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 12.dp))
-    Text("Sua coleção pessoal · ${titles.size} títulos", color = Muted, fontSize = 12.sp)
-    SectionHeader("RESUMO DA COLEÇÃO", "Toque nos cartões para ver os títulos")
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Panel)
-        .border(1.dp, Line, RoundedCornerShape(10.dp))
-        .clickable { onStat("Tempo assistido") }.padding(16.dp)) {
-        Text(totalHours.toString() + "h", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("TEMPO ASSISTIDO", color = Muted, fontSize = 11.sp)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).clickable { onStat("Tempo assistido") }.padding(16.dp)) {
+            Text("TEMPO ASSISTIDO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(stats.estimatedHours.toString() + "h", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        }
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(16.dp)) {
+            Text("TÍTULOS VISTOS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(viewed.toString(), color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        }
     }
-    SectionHeader("MAIORES AVALIAÇÕES")
-    if (rated.isEmpty()) EmptyState("Avalie seus títulos para ver suas maiores notas.")
-    else MovieGrid(rated.take(6), onOpen)
+    ProfileTitleRow("Séries", series.size)
+    if (series.isEmpty()) EmptyState("Suas séries adicionadas aparecerão aqui.")
+    else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        series.forEach { item ->
+            Column(Modifier.width(112.dp).clickable { onOpen(item) }) {
+                Poster(item.name, Modifier.fillMaxWidth().height(158.dp), item.posterUrl)
+                Text(item.name, color = Txt, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp))
+                Text(item.watched.toString() + "/" + (item.watched + item.pending).coerceAtLeast(item.episode), color = Muted, fontSize = 10.sp)
+            }
+        }
+    }
+    ProfileTitleRow("Séries favoritas", favoriteSeries.size)
+    if (favoriteSeries.isEmpty()) FavoriteAddTile { picker = "series" }
+    else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        favoriteSeries.forEach { item -> FavoritePoster(item, onOpen) { onFavoriteChange(item, false) } }
+        FavoriteAddTile { picker = "series" }
+    }
+    ProfileTitleRow("Filmes", movies.size)
+    if (movies.isEmpty()) EmptyState("Seus filmes adicionados aparecerão aqui.")
+    else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        movies.forEach { item ->
+            Column(Modifier.width(112.dp).clickable { onOpen(item) }) {
+                Poster(item.name, Modifier.fillMaxWidth().height(158.dp), item.posterUrl)
+                Text(item.name, color = Txt, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp))
+                Text(if (item.status == "completed") "Visto ✓" else statusText(item.status), color = Muted, fontSize = 10.sp)
+            }
+        }
+    }
+    ProfileTitleRow("Filmes favoritos", favoriteMovies.size)
+    if (favoriteMovies.isEmpty()) FavoriteAddTile { picker = "movie" }
+    else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        favoriteMovies.forEach { item -> FavoritePoster(item, onOpen) { onFavoriteChange(item, false) } }
+        FavoriteAddTile { picker = "movie" }
+    }
+    picker?.let { type ->
+        val candidates = titles.filter { it.type == type && !it.favorite }
+        AlertDialog(onDismissRequest = { picker = null }, containerColor = Panel,
+            title = { Text(if (type == "series") "Adicionar série favorita" else "Adicionar filme favorito", color = Txt) },
+            text = {
+                if (candidates.isEmpty()) Text("Não há outros títulos desse tipo na biblioteca.", color = Muted)
+                else Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    candidates.forEach { item -> TextButton(onClick = { onFavoriteChange(item, true); picker = null }, modifier = Modifier.fillMaxWidth()) { Text(item.name, color = Txt) } }
+                }
+            },
+            confirmButton = { TextButton(onClick = { picker = null }) { Text("Fechar", color = Blue) } })
+    }
 }
 
 @Composable
-private fun StatisticsScreen(titles: List<TellaTitle>, onBack: () -> Unit, onOpen: (TellaTitle) -> Unit) {
-    val stats = calculateLibraryStats(titles)
-    val now = System.currentTimeMillis()
-    val dayMs = 86400000L
-    val activity = titles.filter { it.lastWatchedAt > 0L }
-    val last7 = activity.count { now - it.lastWatchedAt < 7 * dayMs }
-    val last30 = activity.count { now - it.lastWatchedAt < 30 * dayMs }
-    val series = titles.filter { it.type == "series" }
-    val movies = titles.filter { it.type == "movie" }
-    val completedMovies = movies.filter { it.status == "completed" }
-    val rated = titles.filter { it.rating in 1..5 }.sortedByDescending { it.rating }
-    var chartMode by remember { mutableStateOf("Registros") }
-
-    Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("‹", color = Txt, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 18.dp))
-        Text("Estatísticas", color = Txt, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+private fun ProfileTitleRow(title: String, count: Int) {
+    Row(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = Txt, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(count.toString() + "  ›", color = Muted, fontSize = 14.sp)
     }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-        .background(Brush.linearGradient(listOf(Color(0xFF142B48), Color(0xFF351D32)))).padding(20.dp)) {
-        Text("SUA VIDA NA FRENTE DA TV", color = Color(0xFF9BC7FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Text(stats.estimatedHours.toString() + " horas", color = Txt, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 10.dp))
-        Text(stats.watchedEpisodes.toString() + " episódios · " + stats.completedMovies + " filmes", color = Color(0xFFC4CEDB), fontSize = 14.sp)
-        Text("Estimativa baseada em 45 minutos por episódio e 110 minutos por filme.", color = Color(0xFFD6DCE6), fontSize = 10.sp, modifier = Modifier.padding(top = 18.dp))
-    }
-    SectionHeader("ATIVIDADE")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        StatMetricCard("ÚLTIMOS 7 DIAS", last7.toString(), "títulos com registro", Modifier.weight(1f))
-        StatMetricCard("ÚLTIMOS 30 DIAS", last30.toString(), "títulos com registro", Modifier.weight(1f))
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        StatMetricCard("MÉDIA DIÁRIA", String.format(java.util.Locale.getDefault(), "%.1f", last7 / 7.0), "registros por dia", Modifier.weight(1f))
-        StatMetricCard("NA BIBLIOTECA", titles.size.toString(), "títulos cadastrados", Modifier.weight(1f))
-    }
-    SectionHeader("EXIBIÇÕES POR SEMANA")
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel2).padding(4.dp)) {
-        listOf("Registros", "Tempo assistido").forEach { mode ->
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(if (chartMode == mode) BlueDark else Color.Transparent)
-                .clickable { chartMode = mode }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                Text(mode, color = if (chartMode == mode) Txt else Muted, fontSize = 11.sp)
-            }
-        }
-    }
-    val counts = (6 downTo 0).map { offset ->
-        val start = now - (offset + 1) * dayMs
-        val end = now - offset * dayMs
-        activity.count { it.lastWatchedAt in start until end }
-    }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(14.dp)) {
-        Text(if (chartMode == "Registros") counts.sum().toString() + " registros nos últimos 7 dias" else stats.estimatedHours.toString() + "h estimadas no total",
-            color = Txt, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth().height(112.dp).padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
-            val labels = listOf("7d", "6d", "5d", "4d", "3d", "2d", "Hoje")
-            counts.forEachIndexed { index, count ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                    Box(Modifier.width(18.dp).height((12 + count * 18).coerceAtMost(76).dp).clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)).background(Blue))
-                    Text(labels[index], color = Muted, fontSize = 8.sp, modifier = Modifier.padding(top = 5.dp))
-                }
-            }
-        }
-    }
-    SectionHeader("SEUS DIAS", "Dias com atividade registrada")
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(13.dp)) {
-        Text("Últimos 28 dias", color = Muted, fontSize = 10.sp)
-        (27 downTo 0).toList().chunked(7).forEach { week ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                week.forEach { offset ->
-                    val start = now - offset * dayMs
-                    val active = activity.any { it.lastWatchedAt in start until (start + dayMs) }
-                    Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(3.dp)).background(if (active) Blue else Panel2))
-                }
-            }
-            Spacer(Modifier.height(5.dp))
-        }
-        Text("Marca os dias em que há um registro de título assistido.", color = Muted, fontSize = 9.sp)
-    }
-    SectionHeader("HALL DA FAMA")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        StatMetricCard("EPISÓDIOS VISTOS", stats.watchedEpisodes.toString(), "em todas as séries", Modifier.weight(1f))
-        StatMetricCard("FILMES VISTOS", stats.completedMovies.toString(), "filmes concluídos", Modifier.weight(1f))
-    }
-    SectionHeader("PARA FICAR EM DIA")
-    StatMetricCard("EPISÓDIOS PENDENTES", stats.pendingEpisodes.toString(), "somados nas suas séries", Modifier.fillMaxWidth())
-    SectionHeader("SUAS SÉRIES")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatMetricCard("EM ANDAMENTO", stats.watchingSeries.toString(), "séries", Modifier.weight(1f))
-        StatMetricCard("CONCLUÍDAS", stats.completedSeries.toString(), "séries", Modifier.weight(1f))
-        StatMetricCard("NA LISTA", stats.plannedSeries.toString(), "séries", Modifier.weight(1f))
-    }
-    SectionHeader("SEUS FILMES")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatMetricCard("ASSISTIDOS", completedMovies.size.toString(), "filmes", Modifier.weight(1f))
-        StatMetricCard("NA WATCHLIST", movies.count { it.status != "completed" }.toString(), "filmes", Modifier.weight(1f))
-    }
-    SectionHeader("SEU GOSTO")
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(14.dp)) {
-        Text("Série com mais episódios vistos", color = Muted, fontSize = 10.sp)
-        Text(series.maxByOrNull { it.watched }?.name ?: "Ainda sem dados", color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        HorizontalDivider(color = Line, modifier = Modifier.padding(vertical = 10.dp))
-        Text("Gêneros mais presentes", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        if (stats.genres.isEmpty()) Text("Adicione gêneros aos títulos para ver esta análise.", color = Muted, fontSize = 10.sp)
-        else stats.genres.forEach { (genre, count) -> TellaStatBar(genre, count, stats.genres.maxOf { it.second }, Blue) }
-    }
-    SectionHeader("MAIORES AVALIAÇÕES")
-    if (rated.isEmpty()) EmptyState("Avalie seus títulos para ver suas maiores notas.")
-    else MovieGrid(rated.take(6), onOpen)
 }
 
+@Composable
+private fun FavoriteAddTile(onClick: () -> Unit) {
+    Box(Modifier.width(112.dp).height(158.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Muted.copy(alpha = 0.35f), RoundedCornerShape(12.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text("+", color = Muted, fontSize = 38.sp, fontWeight = FontWeight.Light)
+    }
+}
+
+@Composable
+private fun FavoritePoster(title: TellaTitle, onOpen: (TellaTitle) -> Unit, onRemove: () -> Unit) {
+    Column(Modifier.width(112.dp)) {
+        Box {
+            Poster(title.name, Modifier.fillMaxWidth().height(158.dp).clickable { onOpen(title) }, title.posterUrl)
+            Text("×", color = Txt, fontSize = 18.sp, modifier = Modifier.align(Alignment.TopEnd).clip(CircleShape).background(Color(0xAA090C12)).clickable(onClick = onRemove).padding(horizontal = 8.dp, vertical = 2.dp))
+        }
+        Text(title.name, color = Txt, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 @Composable
 private fun StatMetricCard(title: String, value: String, subtitle: String, modifier: Modifier = Modifier) {
     Column(modifier.clip(RoundedCornerShape(14.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(13.dp)) {
