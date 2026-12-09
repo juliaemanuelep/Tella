@@ -974,18 +974,16 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
             Text(if (planned) "Suas séries para começar aparecerão aqui." else "Nenhuma série nesta seção.",
                 color = secondary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 5.dp))
         } else items.forEachIndexed { index, item ->
-            Row(Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(4.dp)).background(cardBg)
-                .clickable { onOpen(item) }.padding(horizontal = 9.dp, vertical = 7.dp),
+            Row(Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(4.dp)).background(cardBg)
+                .clickable { onOpen(item) }.padding(horizontal = 9.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.name, Modifier.width(68.dp).fillMaxHeight(), item.posterUrl)
-                Column(Modifier.weight(1f).padding(start = 10.dp, end = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Poster(item.name, Modifier.width(60.dp).fillMaxHeight(), item.posterUrl)
+                Column(Modifier.weight(1f).padding(start = 10.dp, end = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(item.name, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("S%02d | E%02d".format(item.season.coerceAtLeast(1), item.episode.coerceAtLeast(1)),
                         color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    releaseInfo[item.id]?.date?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, color = secondary, fontSize = 9.sp)
-                    }
                 }
                 if (planned) {
                     Text("＋", color = secondary, fontSize = 23.sp, modifier = Modifier.clickable {
