@@ -38,6 +38,11 @@ internal fun loadReleaseInfo(context: Context): Map<Int, TellaReleaseInfo> {
     }
 }
 
+internal fun isUpcomingRelease(info: TellaReleaseInfo, today: LocalDate = LocalDate.now()): Boolean {
+    val date = runCatching { LocalDate.parse(info.date) }.getOrNull() ?: return false
+    return date.isAfter(today)
+}
+
 internal fun releaseCountdownText(info: TellaReleaseInfo, today: LocalDate = LocalDate.now()): String? {
     val date = runCatching { LocalDate.parse(info.date) }.getOrNull() ?: return null
     val days = ChronoUnit.DAYS.between(today, date)
