@@ -895,7 +895,18 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
             text = {
                 if (candidates.isEmpty()) Text("Não há outros títulos desse tipo na biblioteca.", color = Muted)
                 else Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    candidates.forEach { item -> TextButton(onClick = { onFavoriteChange(item, true); picker = null }, modifier = Modifier.fillMaxWidth()) { Text(item.name, color = Txt) } }
+                    candidates.forEach { item ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                .clickable { onFavoriteChange(item, true); picker = null }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Poster(item.name, Modifier.width(54.dp).height(78.dp), item.posterUrl)
+                            Text(item.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = { picker = null }) { Text("Fechar", color = Blue) } })
