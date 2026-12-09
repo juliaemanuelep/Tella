@@ -991,44 +991,44 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
 @Composable
 private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit, releaseInfo: TellaReleaseInfo? = null) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 7.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Poster(item.name, Modifier.size(width = 48.dp, height = 66.dp), item.posterUrl)
-        Column(Modifier.weight(1f).padding(start = 10.dp, end = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Poster(item.name, Modifier.size(width = 40.dp, height = 56.dp), item.posterUrl)
+        Column(
+            Modifier.weight(1f).padding(start = 9.dp, end = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
             Text(
-                item.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                item.name, color = Txt, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             Text(
-                "T${item.season} · E${item.episode}  ·  ${item.pending} pendentes",
-                color = Color(0xFFC4CEDB), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                "T${item.season} · E${item.episode}   •   ${item.pending} pendentes",
+                color = Color(0xFFC4CEDB), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            if (item.genre.isNotBlank()) {
-                Text(item.genre, color = Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            Text(statusText(item.status), color = Color(0xFFA9CFFF), fontSize = 9.sp, maxLines = 1)
             releaseInfo?.let { info ->
                 val countdown = releaseCountdownText(info)
                 val nextEpisode = if (info.episodeName.isNotBlank()) {
-                    "Próximo: T${info.season} E${info.episode} · ${info.episodeName}"
-                } else null
-                if (countdown != null) {
-                    Text(countdown, color = Blue, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (nextEpisode != null) {
-                    Text(nextEpisode, color = Muted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    "Próx. T${info.season} E${info.episode} · ${info.episodeName}"
+                } else ""
+                val compactRelease = listOfNotNull(countdown, nextEpisode.takeIf { it.isNotBlank() })
+                    .joinToString("  •  ")
+                if (compactRelease.isNotBlank()) {
+                    Text(compactRelease, color = Blue, fontSize = 8.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Text(statusText(item.status), color = Color(0xFFA9CFFF), fontSize = 9.sp, maxLines = 1)
         }
         Box(
-            Modifier.size(30.dp).clip(CircleShape)
+            Modifier.size(27.dp).clip(CircleShape)
                 .background(Color(0xFF10243B))
                 .border(1.dp, Color(0xFF34506F), CircleShape)
                 .clickable(onClick = onAction),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (item.status == "planned") "+" else "✓", color = Color(0xFF8EC0FF), fontSize = 15.sp)
+            Text(if (item.status == "planned") "+" else "✓", color = Color(0xFF8EC0FF), fontSize = 14.sp)
         }
     }
     HorizontalDivider(color = Color(0xFF1B2635))
