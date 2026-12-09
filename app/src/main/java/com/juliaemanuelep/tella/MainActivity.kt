@@ -789,7 +789,7 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
         }
 
         PageTitle("Filmes")
-        val movies = titles.filter { it.type == "movie" }
+        val movies = titles.filter { it.type == "movie" && it.status == "planned" }
         if (movies.isEmpty()) {
             EmptyState("Seus filmes aparecerão aqui quando forem adicionados pela aba Descobrir.")
         } else {
