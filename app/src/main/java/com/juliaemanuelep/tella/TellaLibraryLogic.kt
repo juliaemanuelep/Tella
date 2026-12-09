@@ -61,6 +61,43 @@ internal fun advanceSeriesEpisode(
     )
 }
 
+/**
+ * Marca como assistidos todos os episódios ainda não vistos até o fim da temporada escolhida.
+ * A progressão permanece sequencial para que o contador e a próxima temporada não tenham lacunas.
+ */
+internal fun markSeasonWatched(
+    title: TellaTitle,
+    targetSeason: Int,
+    seasonEpisodeCounts: Map<Int, Int>
+): TellaTitle {
+    if (title.type != "series" || title.status == "completed" || seasonEpisodeCounts.isEmpty()) return title
+
+    val currentSeason = title.season.coerceAtLeast(1)
+    val currentEpisode = title.episode.coerceAtLeast(1)
+    if (targetSeason < currentSeason) return title
+
+    val currentSeasonCount = seasonEpisodeCounts[currentSeason] ?: return title
+    val targetSeasonCount = seasonEpisodeCounts[targetSeason] ?: return title
+    if (currentEpisode > currentSeasonCount) return title
+
+    val episodesToMark = seasonEpisodeCounts
+        .filterKeys { it in currentSeason..targetSeason }
+        .values.sum() - (currentEpisode - 1)
+    if (episodesToMark <= 0) return title
+
+    val nextSeason = seasonEpisodeCounts.keys.filter { it > targetSeason }.minOrNull()
+    val isFinalSeason = nextSeason == null
+
+    return title.copy(
+        season = if (isFinalSeason) targetSeason else nextSeason,
+        episode = if (isFinalSeason) targetSeasonCount else 1,
+        status = if (isFinalSeason) "completed" else "watching",
+        watched = title.watched.coerceAtLeast(0) + episodesToMark,
+        pending = (title.pending - episodesToMark).coerceAtLeast(0),
+        lastWatchedAt = System.currentTimeMillis()
+    )
+}
+
 internal fun calculateLibraryStats(titles: List<TellaTitle>): TellaLibraryStats {
     val series = titles.filter { it.type == "series" }
     val movies = titles.filter { it.type == "movie" }
