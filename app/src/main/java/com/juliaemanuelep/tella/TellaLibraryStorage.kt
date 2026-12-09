@@ -102,6 +102,7 @@ internal fun saveTitles(context: Context, titles: List<TellaTitle>) {
             put("catalogSource", title.catalogSource)
             put("lastWatchedAt", title.lastWatchedAt)
             put("favorite", title.favorite)
+            put("watchedMinutes", title.watchedMinutes)
         })
     }
     editor.putString("titles", array.toString()).apply()
