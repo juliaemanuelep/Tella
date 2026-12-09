@@ -980,16 +980,40 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
             Text(if (planned) "Suas séries para começar aparecerão aqui." else "Nenhuma série nesta seção.",
                 color = secondary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 5.dp))
         } else items.forEachIndexed { index, item ->
-            Row(Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(5.dp)).background(cardBg)
+            val currentEpisode = catalogEpisodes[item.id].orEmpty().firstOrNull {
+                it.season == item.season && it.number == item.episode
+            }
+            val release = releaseInfo[item.id]
+            Row(Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(5.dp)).background(cardBg)
                 .clickable { onOpen(item) }.padding(horizontal = 9.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.name, Modifier.width(76.dp).fillMaxHeight(), item.posterUrl)
-                Column(Modifier.weight(1f).padding(start = 10.dp, end = 5.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(item.name, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("S%02d | E%02d".format(item.season.coerceAtLeast(1), item.episode.coerceAtLeast(1)),
-                        color = ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Poster(item.name, Modifier.width(82.dp).fillMaxHeight(), item.posterUrl)
+                Column(Modifier.weight(1f).padding(start = 9.dp, end = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f, fill = false).border(1.dp, Color(0xFF777777), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)) {
+                            Text(item.name.uppercase(), color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text(if (item.catalogSource == "tvmaze") "TVMAZE" else "", color = secondary,
+                            fontSize = 8.sp, maxLines = 1)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("S%02d | E%02d".format(item.season.coerceAtLeast(1), item.episode.coerceAtLeast(1)),
+                            color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        if (release != null) {
+                            Spacer(Modifier.width(5.dp))
+                            Box(Modifier.background(Color(0xFFE5E5E5), RoundedCornerShape(2.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
+                                Text("PREMIERE", color = ink, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Text(currentEpisode?.name?.takeIf { it.isNotBlank() }
+                        ?: release?.episodeName?.takeIf { it.isNotBlank() }
+                        ?: if (item.status == "planned") "Ainda não começou" else "Episódio atual",
+                        color = secondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (planned) {
                     Text("＋", color = secondary, fontSize = 23.sp, modifier = Modifier.clickable {
