@@ -43,6 +43,58 @@ class TellaLibraryLogicTest {
     }
 
     @Test
+    fun advancesToNextSeasonAfterLastEpisodeOfCurrentSeason() {
+        val series = TellaTitle(
+            1, "Série A", 2020, "Drama", "series", "watching",
+            season = 1, episode = 8, pending = 12, watched = 7,
+            catalogId = 123, catalogSource = "tvmaze"
+        )
+
+        val updated = advanceSeriesEpisode(series, mapOf(1 to 8, 2 to 10))
+
+        assertEquals(2, updated.season)
+        assertEquals(1, updated.episode)
+        assertEquals(8, updated.watched)
+        assertEquals(11, updated.pending)
+    }
+
+    @Test
+    fun doesNotAdvancePastLastKnownEpisodeOrSeason() {
+        val series = TellaTitle(
+            1, "Série A", 2020, "Drama", "series", "watching",
+            season = 2, episode = 10, pending = 0, watched = 19,
+            catalogId = 123, catalogSource = "tvmaze"
+        )
+
+        val updated = advanceSeriesEpisode(series, mapOf(1 to 8, 2 to 10))
+
+        assertEquals(series, updated)
+    }
+
+    @Test
+    fun doesNotAdvanceCatalogSeriesWhenSeasonDataIsUnavailable() {
+        val series = TellaTitle(
+            1, "Série A", 2020, "Drama", "series", "watching",
+            season = 1, episode = 8, catalogId = 123, catalogSource = "tvmaze"
+        )
+
+        assertEquals(series, advanceSeriesEpisode(series, emptyMap()))
+    }
+
+    @Test
+    fun advancesWithinCurrentSeasonUntilItsRealEpisodeLimit() {
+        val series = TellaTitle(
+            1, "Série A", 2020, "Drama", "series", "watching",
+            season = 1, episode = 7, catalogId = 123, catalogSource = "tvmaze"
+        )
+
+        val updated = advanceSeriesEpisode(series, mapOf(1 to 8, 2 to 10))
+
+        assertEquals(1, updated.season)
+        assertEquals(8, updated.episode)
+    }
+
+    @Test
     fun pendingEpisodesNeverBecomeNegative() {
         val series = TellaTitle(1, "Dark", 2017, "Drama", "series", "watching", pending = 0)
 
