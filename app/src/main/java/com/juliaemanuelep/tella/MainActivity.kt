@@ -984,46 +984,40 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                 it.season == item.season && it.number == item.episode
             }
             val release = releaseInfo[item.id]
-            Row(Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(5.dp)).background(cardBg)
-                .clickable { onOpen(item) }.padding(horizontal = 9.dp, vertical = 6.dp),
+            Row(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(8.dp)).background(cardBg)
+                .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.name, Modifier.width(82.dp).fillMaxHeight(), item.posterUrl)
-                Column(Modifier.weight(1f).padding(start = 9.dp, end = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f, fill = false).border(1.dp, Color(0xFF777777), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)) {
-                            Text(item.name.uppercase(), color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text(if (item.catalogSource == "tvmaze") "TVMAZE" else "", color = secondary,
-                            fontSize = 8.sp, maxLines = 1)
+                Poster(item.name, Modifier.width(94.dp).fillMaxHeight(), item.posterUrl)
+                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Box(Modifier.border(1.dp, Color(0xFF888888), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 9.dp, vertical = 4.dp)) {
+                        Text(item.name.uppercase(), color = ink, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable {
+                            if (planned) {
+                                val position = titles.indexOfFirst { it.id == item.id }
+                                if (position >= 0) titles[position] = titles[position].copy(status = "watching")
+                            } else advance(item)
+                        }) {
                         Text("S%02d | E%02d".format(item.season.coerceAtLeast(1), item.episode.coerceAtLeast(1)),
-                            color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         if (release != null) {
-                            Spacer(Modifier.width(5.dp))
-                            Box(Modifier.background(Color(0xFFE5E5E5), RoundedCornerShape(2.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                Text("PREMIERE", color = ink, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(7.dp))
+                            Box(Modifier.background(Color(0xFFE5E5E5), RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 3.dp)) {
+                                Text("PREMIERE", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                     Text(currentEpisode?.name?.takeIf { it.isNotBlank() }
                         ?: release?.episodeName?.takeIf { it.isNotBlank() }
                         ?: if (item.status == "planned") "Ainda não começou" else "Episódio atual",
-                        color = secondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        color = secondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (planned) {
-                    Text("＋", color = secondary, fontSize = 23.sp, modifier = Modifier.clickable {
-                        val position = titles.indexOfFirst { it.id == item.id }
-                        if (position >= 0) titles[position] = titles[position].copy(status = "watching")
-                    }.padding(horizontal = 7.dp))
-                } else Text("✓", color = secondary, fontSize = 19.sp,
-                    modifier = Modifier.clickable { advance(item) }.padding(horizontal = 7.dp))
             }
-            if (index != items.lastIndex) Spacer(Modifier.height(5.dp))
+            if (index != items.lastIndex) Spacer(Modifier.height(8.dp))
         }
     }
 
