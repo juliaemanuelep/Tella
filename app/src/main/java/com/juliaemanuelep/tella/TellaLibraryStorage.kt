@@ -8,7 +8,7 @@ import org.json.JSONObject
 // to preserve existing installations and user data.
 private fun parseStoredTitles(stored: String): List<TellaTitle> {
     val array = JSONArray(stored)
-    return buildList {
+    val parsed = buildList {
         for (i in 0 until array.length()) {
             val item = array.getJSONObject(i)
             add(TellaTitle(
@@ -30,6 +30,7 @@ private fun parseStoredTitles(stored: String): List<TellaTitle> {
             ))
         }
     }
+    return ensureUniqueTitleIds(parsed)
 }
 
 internal fun loadTitles(context: Context): List<TellaTitle> {
