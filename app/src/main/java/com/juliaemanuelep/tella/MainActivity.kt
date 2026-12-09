@@ -922,7 +922,7 @@ private fun SeriesDetailScreen(
                 if (episode.summary.isNotBlank()) Text(episode.summary, color = Muted, fontSize = 11.sp,
                     maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                 if (isNext && !watched) {
-                    Button(onClick = { onAdvance(seasonCounts) },
+                    Button(onClick = { onAdvance(episodes) },
                         modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
                         Text("✓  Marcar como assistido", fontWeight = FontWeight.Bold)
