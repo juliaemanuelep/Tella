@@ -996,17 +996,17 @@ private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit
             .clip(RoundedCornerShape(22.dp))
             .background(Color(0xFF11151E))
             .clickable(onClick = onOpen)
-            .height(116.dp),
+            .height(104.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Poster(
             item.name,
-            Modifier.width(92.dp).fillMaxHeight(),
+            Modifier.width(82.dp).fillMaxHeight(),
             item.posterUrl
         )
         Column(
             Modifier.weight(1f).padding(start = 14.dp, end = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 item.name,
@@ -1017,31 +1017,11 @@ private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                "T%02d E%02d  ·  %d assistidos".format(item.season, item.episode, item.watched),
+                "T%02d  ·  E%02d".format(item.season, item.episode),
                 color = Color(0xFFB9BAC2),
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                fontSize = 13.sp,
+                maxLines = 1
             )
-            Text(
-                if (item.genre.isNotBlank()) item.genre else statusText(item.status),
-                color = Muted,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            releaseInfo?.let { info ->
-                val countdown = releaseCountdownText(info)
-                if (!countdown.isNullOrBlank()) {
-                    Text(
-                        countdown,
-                        color = Blue,
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
         }
         Box(
             Modifier.padding(end = 13.dp)
@@ -1053,7 +1033,7 @@ private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit
             contentAlignment = Alignment.Center
         ) {
             Text(
-                if (item.status == "planned") "✓" else "✓",
+                "✓",
                 color = Color(0xFF8EC0FF),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Medium
