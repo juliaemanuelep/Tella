@@ -20,6 +20,7 @@ internal fun createBackupJson(titles: List<TellaTitle>): String {
             put("summary", title.summary); put("catalogId", title.catalogId); put("catalogSource", title.catalogSource)
             put("lastWatchedAt", title.lastWatchedAt)
             put("favorite", title.favorite)
+            put("watchedMinutes", title.watchedMinutes)
         })
     }
     return JSONObject().apply {
