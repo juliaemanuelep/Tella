@@ -42,6 +42,37 @@ internal fun searchTvMaze(query: String): List<CatalogShow> {
 }
 
 
+/**
+ * Retorna a quantidade de episódios regulares por temporada para uma série TVmaze.
+ * O endpoint fornece a numeração real por temporada, permitindo avançar corretamente.
+ */
+internal fun getTvMazeSeasonEpisodeCounts(showId: Int): Map<Int, Int> {
+    require(showId > 0) { "ID da série inválido" }
+    val connection = java.net.URL("https://api.tvmaze.com/shows/$showId/episodes?specials=0")
+        .openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 12000
+    connection.readTimeout = 12000
+    connection.requestMethod = "GET"
+    return try {
+        val responseCode = connection.responseCode
+        if (responseCode !in 200..299) throw IllegalStateException("TVmaze respondeu com código $responseCode")
+        val episodes = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+        val counts = mutableMapOf<Int, Int>()
+        for (i in 0 until episodes.length()) {
+            val episode = episodes.optJSONObject(i) ?: continue
+            val season = episode.optInt("season", 0)
+            val number = episode.optInt("number", 0)
+            val type = episode.optString("type", "regular")
+            if (season > 0 && number > 0 && type == "regular") {
+                counts[season] = maxOf(counts[season] ?: 0, number)
+            }
+        }
+        counts.toSortedMap()
+    } finally {
+        connection.disconnect()
+    }
+}
+
 internal fun searchTmdbMovies(query: String, apiKey: String): List<CatalogShow> {
     require(apiKey.isNotBlank()) { "Chave do TMDB não configurada" }
     val encoded = java.net.URLEncoder.encode(query, "UTF-8")
