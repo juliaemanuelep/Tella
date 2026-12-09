@@ -59,6 +59,37 @@ class TellaLibraryLogicTest {
     }
 
     @Test
+    fun firstWatchedEpisodeAutomaticallyMovesPlannedSeriesToWatching() {
+        val planned = TellaTitle(
+            1, "Série A", 2020, "Drama", "series", "planned",
+            season = 1, episode = 1, pending = 8, watched = 0,
+            catalogId = 123, catalogSource = "tvmaze"
+        )
+
+        val updated = advanceSeriesEpisode(planned, mapOf(1 to 8, 2 to 10))
+
+        assertEquals("watching", updated.status)
+        assertEquals(1, updated.episode)
+        assertEquals(1, updated.watched)
+    }
+
+    @Test
+    fun finishingLastEpisodeAutomaticallyCompletesSeries() {
+        val series = TellaTitle(
+            1, "Série A", 2020, "Drama", "series", "watching",
+            season = 2, episode = 10, pending = 1, watched = 19,
+            catalogId = 123, catalogSource = "tvmaze"
+        )
+
+        val updated = advanceSeriesEpisode(series, mapOf(1 to 8, 2 to 10))
+
+        assertEquals("completed", updated.status)
+        assertEquals(2, updated.season)
+        assertEquals(10, updated.episode)
+        assertEquals(20, updated.watched)
+    }
+
+    @Test
     fun doesNotAdvancePastLastKnownEpisodeOrSeason() {
         val series = TellaTitle(
             1, "Série A", 2020, "Drama", "series", "watching",
