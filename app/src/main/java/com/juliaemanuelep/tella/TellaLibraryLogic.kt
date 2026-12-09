@@ -31,10 +31,30 @@ internal fun ensureUniqueTitleIds(titles: List<TellaTitle>): List<TellaTitle> {
     }
 }
 
-internal fun advanceSeriesEpisode(title: TellaTitle): TellaTitle {
+internal fun advanceSeriesEpisode(
+    title: TellaTitle,
+    seasonEpisodeCounts: Map<Int, Int> = emptyMap()
+): TellaTitle {
     if (title.type != "series") return title
+
+    // Séries vinculadas ao catálogo precisam dos dados reais antes de avançar.
+    if (title.catalogId > 0 && seasonEpisodeCounts.isEmpty()) return title
+
+    val currentSeason = title.season.coerceAtLeast(1)
+    val currentEpisode = title.episode.coerceAtLeast(1)
+    val seasonCount = seasonEpisodeCounts[currentSeason]
+
+    val nextPosition = if (seasonCount != null && currentEpisode >= seasonCount) {
+        val nextSeason = seasonEpisodeCounts.keys.filter { it > currentSeason }.minOrNull()
+            ?: return title // Não ultrapassa o último episódio conhecido no catálogo.
+        nextSeason to 1
+    } else {
+        currentSeason to (currentEpisode + 1)
+    }
+
     return title.copy(
-        episode = title.episode.coerceAtLeast(1) + 1,
+        season = nextPosition.first,
+        episode = nextPosition.second,
         watched = title.watched.coerceAtLeast(0) + 1,
         pending = (title.pending - 1).coerceAtLeast(0),
         lastWatchedAt = System.currentTimeMillis()
