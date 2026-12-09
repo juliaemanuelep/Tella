@@ -1013,6 +1013,19 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                         ?: if (item.status == "planned") "Ainda não começou" else "Episódio atual",
                         color = secondary, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape)
+                        .background(Color(0xFF62C900))
+                        .clickable {
+                            if (planned) {
+                                val position = titles.indexOfFirst { it.id == item.id }
+                                if (position >= 0) titles[position] = titles[position].copy(status = "watching")
+                            } else advance(item)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("✓", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                }
             }
             if (index != items.lastIndex) Spacer(Modifier.height(10.dp))
         }
