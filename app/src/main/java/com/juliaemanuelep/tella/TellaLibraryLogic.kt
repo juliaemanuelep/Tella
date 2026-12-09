@@ -35,7 +35,7 @@ internal fun advanceSeriesEpisode(
     title: TellaTitle,
     seasonEpisodeCounts: Map<Int, Int> = emptyMap()
 ): TellaTitle {
-    if (title.type != "series") return title
+    if (title.type != "series" || title.status == "completed") return title
 
     // Séries vinculadas ao catálogo precisam dos dados reais antes de avançar.
     if (title.catalogId > 0 && seasonEpisodeCounts.isEmpty()) return title
@@ -44,17 +44,17 @@ internal fun advanceSeriesEpisode(
     val currentEpisode = title.episode.coerceAtLeast(1)
     val seasonCount = seasonEpisodeCounts[currentSeason]
 
-    val nextPosition = if (seasonCount != null && currentEpisode >= seasonCount) {
-        val nextSeason = seasonEpisodeCounts.keys.filter { it > currentSeason }.minOrNull()
-            ?: return title // Não ultrapassa o último episódio conhecido no catálogo.
-        nextSeason to 1
+    val nextSeason = if (seasonCount != null && currentEpisode >= seasonCount) {
+        seasonEpisodeCounts.keys.filter { it > currentSeason }.minOrNull()
     } else {
-        currentSeason to (currentEpisode + 1)
+        currentSeason
     }
+    val isFinalEpisode = seasonCount != null && currentEpisode >= seasonCount && nextSeason == null
 
     return title.copy(
-        season = nextPosition.first,
-        episode = nextPosition.second,
+        season = if (isFinalEpisode) currentSeason else (nextSeason ?: currentSeason),
+        episode = if (isFinalEpisode) currentEpisode else if (nextSeason != null && nextSeason > currentSeason) 1 else currentEpisode + 1,
+        status = if (isFinalEpisode) "completed" else "watching",
         watched = title.watched.coerceAtLeast(0) + 1,
         pending = (title.pending - 1).coerceAtLeast(0),
         lastWatchedAt = System.currentTimeMillis()
