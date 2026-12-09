@@ -753,6 +753,14 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
         similarLoading = false
     }
 
+    fun openMovie(item: TellaTitle) {
+        selectedMovie = CatalogShow(
+            id = item.catalogId, name = item.name, year = item.year, genres = item.genre,
+            posterUrl = item.posterUrl, summary = item.summary, type = "movie",
+            source = item.catalogSource.ifBlank { "tmdb" }
+        )
+    }
+
     val currentMovie = selectedMovie
     if (currentMovie != null) {
         val alreadyAdded = titles.any { item ->
@@ -771,34 +779,30 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
             onOpenSimilar = { selectedMovie = it }
         )
     } else {
-        if (showRecentHistory) {
-            val recent = titles.filter { it.type == "movie" && it.lastWatchedAt > 0L }
-                .sortedByDescending { it.lastWatchedAt }.take(6)
-            SectionHeader("ÚLTIMOS ASSISTIDOS", "Filmes")
-            MovieGrid(recent, { item ->
-                selectedMovie = CatalogShow(
-                    id = item.catalogId, name = item.name, year = item.year, genres = item.genre,
-                    posterUrl = item.posterUrl, summary = item.summary, type = "movie",
-                    source = item.catalogSource.ifBlank { "tmdb" }
-                )
-            })
-            HorizontalDivider(color = Line)
-        }
         PageTitle("Filmes")
-        TabRowTella(listOf("planned" to "WATCHLIST", "completed" to "WATCHED"), tab, onTab)
-        val items = titles.filter { it.type == "movie" && it.status == tab }
-        SectionHeader(if (tab == "planned") "PARA ASSISTIR" else "JÁ ASSISTIDOS", items.size.toString() + " filmes")
-        MovieGrid(items) { item ->
-            selectedMovie = CatalogShow(
-                id = item.catalogId, name = item.name, year = item.year, genres = item.genre,
-                posterUrl = item.posterUrl, summary = item.summary, type = "movie",
-                source = item.catalogSource.ifBlank { "tmdb" }
-            )
+        val movies = titles.filter { it.type == "movie" }
+        if (movies.isEmpty()) {
+            EmptyState("Seus filmes aparecerão aqui quando forem adicionados pela aba Descobrir.")
+        } else {
+            MoviePosterOnlyGrid(movies, ::openMovie)
         }
-        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
-            Text("+ Adicionar filme", fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun MoviePosterOnlyGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
+    items.chunked(3).forEach { rowItems ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            rowItems.forEach { item ->
+                Poster(
+                    item.name,
+                    Modifier.weight(1f).aspectRatio(2f / 2.8f).clickable { onOpen(item) },
+                    item.posterUrl
+                )
+            }
+            repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
         }
+        Spacer(Modifier.height(15.dp))
     }
 }
 @Composable
