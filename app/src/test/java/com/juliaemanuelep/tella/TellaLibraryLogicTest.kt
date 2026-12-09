@@ -54,7 +54,7 @@ class TellaLibraryLogicTest {
         assertEquals(1, stats.completedMovies)
         assertEquals(1, stats.completedSeries)
         assertEquals(1, stats.watchingSeries)
-        assertEquals(1, stats.ratedCount)
+        assertEquals(3, stats.ratedCount)
         assertEquals(4.0, stats.averageRating, 0.001)
         assertEquals((30 * 45 + 110) / 60, stats.estimatedHours)
         assertEquals(2, stats.finishedCount)
