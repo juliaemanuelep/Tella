@@ -36,7 +36,8 @@ internal fun advanceSeriesEpisode(title: TellaTitle): TellaTitle {
     return title.copy(
         episode = title.episode.coerceAtLeast(1) + 1,
         watched = title.watched.coerceAtLeast(0) + 1,
-        pending = (title.pending - 1).coerceAtLeast(0)
+        pending = (title.pending - 1).coerceAtLeast(0),
+        lastWatchedAt = System.currentTimeMillis()
     )
 }
 
