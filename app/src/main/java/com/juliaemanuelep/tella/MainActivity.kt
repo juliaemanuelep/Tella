@@ -809,7 +809,7 @@ private fun SeriesDetailScreen(
         if (item.status == "watching") {
             OutlinedButton(
                 onClick = { onStatusChange("paused") },
-                border = BorderStroke(1.dp, Color(0xFF8D98A8)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8D98A8)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Txt)
             ) {
                 Text("Parada", fontWeight = FontWeight.SemiBold)
