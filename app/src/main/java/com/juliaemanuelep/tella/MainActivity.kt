@@ -110,7 +110,10 @@ private fun TellaApp() {
                 return Offset.Zero
             }
 
-            override suspend fun onPostFling(consumed: Offset, available: Offset): androidx.compose.ui.unit.Velocity {
+            override suspend fun onPostFling(
+                consumed: androidx.compose.ui.unit.Velocity,
+                available: androidx.compose.ui.unit.Velocity
+            ): androidx.compose.ui.unit.Velocity {
                 pullDistance.floatValue = 0f
                 return androidx.compose.ui.unit.Velocity.Zero
             }
