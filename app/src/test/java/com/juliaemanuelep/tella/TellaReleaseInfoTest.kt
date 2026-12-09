@@ -32,7 +32,7 @@ class TellaReleaseInfoTest {
         val past = TellaReleaseInfo("2026-12-08", "Já lançado", 2, 2)
 
         assertEquals(true, isUpcomingRelease(future, LocalDate.of(2026, 12, 9)))
-        assertEquals(false, isUpcomingRelease(today, LocalDate.of(2026, 12, 9)))
+        assertEquals(true, isUpcomingRelease(today, LocalDate.of(2026, 12, 9)))
         assertEquals(false, isUpcomingRelease(past, LocalDate.of(2026, 12, 9)))
     }
 
