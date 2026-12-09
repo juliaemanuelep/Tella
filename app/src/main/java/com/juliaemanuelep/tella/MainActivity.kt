@@ -987,7 +987,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
             Row(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(8.dp)).background(cardBg)
                 .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.name, Modifier.width(94.dp).fillMaxHeight(), item.posterUrl)
+                Poster(item.name, Modifier.width(94.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
                 Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Box(Modifier.border(1.dp, Color(0xFF888888), RoundedCornerShape(14.dp))
@@ -1715,14 +1715,15 @@ private fun TellaStatBar(label: String, value: Int, total: Int, color: Color) {
 }
 
 @Composable
-private fun Poster(name: String, modifier: Modifier = Modifier, posterUrl: String = "") {
+private fun Poster(name: String, modifier: Modifier = Modifier, posterUrl: String = "", squareCorners: Boolean = false) {
     val palette = when (name.firstOrNull()?.uppercaseChar()) {
         'D', 'S' -> listOf(Color(0xFF234E76), Color(0xFF111827), Color(0xFFB36B3D))
         'T', 'A' -> listOf(Color(0xFF9B4E55), Color(0xFF321D38), Color(0xFFE6A46C))
         'R', 'V' -> listOf(Color(0xFF416D6B), Color(0xFF162A36), Color(0xFFC1A46B))
         else -> listOf(Color(0xFF6752A0), Color(0xFF1D1B39), Color(0xFFD5A3CE))
     }
-    Box(modifier.clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(palette)), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(if (squareCorners) RoundedCornerShape(0.dp) else RoundedCornerShape(8.dp))
+        .background(Brush.linearGradient(palette)), contentAlignment = Alignment.Center) {
         if (posterUrl.isNotBlank()) {
             AsyncImage(model = posterUrl, contentDescription = "Pôster de $name", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
