@@ -571,7 +571,6 @@ private fun TellaApp() {
                 }
             )
         }
-        }
     }
 
     editTarget?.let { item ->
