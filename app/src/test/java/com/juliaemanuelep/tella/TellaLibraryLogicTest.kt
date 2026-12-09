@@ -106,6 +106,51 @@ class TellaLibraryLogicTest {
     }
 
     @Test
+    fun markingCurrentSeasonWatchedMovesToNextSeasonAndUpdatesCounters() {
+        val series = TellaTitle(
+            1, "Série A", 2020, "Drama", "series", "watching",
+            season = 1, episode = 3, pending = 18, watched = 2,
+            catalogId = 123, catalogSource = "tvmaze"
+        )
+
+        val updated = markSeasonWatched(series, 1, mapOf(1 to 8, 2 to 10))
+
+        assertEquals(2, updated.season)
+        assertEquals(1, updated.episode)
+        assertEquals("watching", updated.status)
+        assertEquals(8, updated.watched)
+        assertEquals(12, updated.pending)
+    }
+
+    @Test
+    fun markingFinalSeasonWatchedAutomaticallyCompletesSeries() {
+        val series = TellaTitle(
+            1, "Série A", 2020, "Drama", "series", "watching",
+            season = 1, episode = 3, pending = 18, watched = 2,
+            catalogId = 123, catalogSource = "tvmaze"
+        )
+
+        val updated = markSeasonWatched(series, 2, mapOf(1 to 8, 2 to 10))
+
+        assertEquals(2, updated.season)
+        assertEquals(10, updated.episode)
+        assertEquals("completed", updated.status)
+        assertEquals(18, updated.watched)
+        assertEquals(2, updated.pending)
+    }
+
+    @Test
+    fun cannotMarkAnEarlierSeasonAfterProgressHasPassedIt() {
+        val series = TellaTitle(
+            1, "Série A", 2020, "Drama", "series", "watching",
+            season = 2, episode = 4, pending = 7, watched = 11,
+            catalogId = 123, catalogSource = "tvmaze"
+        )
+
+        assertEquals(series, markSeasonWatched(series, 1, mapOf(1 to 8, 2 to 10)))
+    }
+
+    @Test
     fun doesNotAdvanceCatalogSeriesWhenSeasonDataIsUnavailable() {
         val series = TellaTitle(
             1, "Série A", 2020, "Drama", "series", "watching",
