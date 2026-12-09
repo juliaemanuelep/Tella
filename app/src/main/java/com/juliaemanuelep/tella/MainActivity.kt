@@ -32,6 +32,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,6 +88,34 @@ private fun TellaApp() {
         snapshotFlow { titles.toList() }.collect { saveTitles(context, it) }
     }
     var page by remember { mutableStateOf("series") }
+    var showRecentHistory by remember { mutableStateOf(false) }
+    val mainScrollState = rememberScrollState()
+    val pullThresholdPx = with(LocalDensity.current) { 76.dp.toPx() }
+    val pullDistance = remember { mutableFloatStateOf(0f) }
+    val historyPullConnection = remember(page, mainScrollState, pullThresholdPx) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if ((page == "series" || page == "movies") && mainScrollState.value == 0 && available.y > 0f) {
+                    pullDistance.floatValue = (pullDistance.floatValue + available.y).coerceAtMost(pullThresholdPx * 1.5f)
+                    if (pullDistance.floatValue >= pullThresholdPx) showRecentHistory = true
+                }
+                return Offset.Zero
+            }
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < 0f) {
+                    pullDistance.floatValue = 0f
+                    showRecentHistory = false
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Offset, available: Offset): androidx.compose.ui.unit.Velocity {
+                pullDistance.floatValue = 0f
+                return androidx.compose.ui.unit.Velocity.Zero
+            }
+        }
+    }
     var releaseInfo by remember { mutableStateOf(loadReleaseInfo(context)) }
     LaunchedEffect(page) {
         if (page == "series") {
@@ -229,17 +262,19 @@ private fun TellaApp() {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
                     Header { apiKeyDraft = tmdbApiKey; showSettings = true }
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    Column(Modifier.weight(1f).fillMaxWidth()
+                        .nestedScroll(historyPullConnection)
+                        .verticalScroll(mainScrollState)
                         .padding(horizontal = 18.dp, vertical = 18.dp)) {
                         when (page) {
-                            "series" -> SeriesScreen(titles, seriesTab, releaseInfo, { seriesTab = it }, { selected = it }, { id ->
+                            "series" -> SeriesScreen(titles, seriesTab, releaseInfo, showRecentHistory, { seriesTab = it }, { selected = it }, { id ->
                                 val index = titles.indexOfFirst { it.id == id }
                                 if (index >= 0) {
                                     val old = titles[index]
                                     titles[index] = advanceSeriesEpisode(old)
                                 }
                             }) { showAdd = true }
-                            "movies" -> MoviesScreen(titles, movieTab, { movieTab = it }, { selected = it }) { showAdd = true }
+                            "movies" -> MoviesScreen(titles, movieTab, showRecentHistory, { movieTab = it }, { selected = it }) { showAdd = true }
                             "discover" -> DiscoverScreen(titles, search, { search = it }, tmdbApiKey, { selected = it }, { showAdd = true }) { result ->
                                 val candidate = TellaTitle(
                                     id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
@@ -603,8 +638,17 @@ private fun SectionHeader(title: String, count: String = "") {
 }
 
 @Composable
-private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, releaseInfo: Map<Int, TellaReleaseInfo>, onTab: (String) -> Unit,
-    onOpen: (TellaTitle) -> Unit, onEpisode: (Int) -> Unit, onAdd: () -> Unit) {
+private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, releaseInfo: Map<Int, TellaReleaseInfo>,
+    showRecentHistory: Boolean, onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit,
+    onEpisode: (Int) -> Unit, onAdd: () -> Unit) {
+    if (showRecentHistory) {
+        val recent = titles.filter { it.type == "series" && it.watched > 0 }
+            .sortedByDescending { it.id }.take(6)
+        SectionHeader("ÚLTIMOS ASSISTIDOS", "Séries")
+        if (recent.isEmpty()) EmptyState("Os episódios assistidos aparecerão aqui.")
+        recent.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }, releaseInfo[item.id]) }
+        HorizontalDivider(color = Line)
+    }
     PageTitle("Séries")
     TabRowTella(listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING"), tab, onTab)
     if (tab == "watching") {
@@ -661,8 +705,15 @@ private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit
 }
 
 @Composable
-private fun MoviesScreen(titles: List<TellaTitle>, tab: String, onTab: (String) -> Unit,
-    onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit) {
+private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistory: Boolean,
+    onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit) {
+    if (showRecentHistory) {
+        val recent = titles.filter { it.type == "movie" && it.status == "completed" }
+            .sortedByDescending { it.id }.take(6)
+        SectionHeader("ÚLTIMOS ASSISTIDOS", "Filmes")
+        MovieGrid(recent, onOpen)
+        HorizontalDivider(color = Line)
+    }
     PageTitle("Filmes")
     TabRowTella(listOf("planned" to "WATCHLIST", "completed" to "WATCHED"), tab, onTab)
     val items = titles.filter { it.type == "movie" && it.status == tab }
