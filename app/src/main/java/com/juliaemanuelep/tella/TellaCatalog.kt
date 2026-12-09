@@ -156,7 +156,8 @@ internal fun getSimilarCatalog(show: CatalogShow, apiKey: String): List<CatalogS
         val responseCode = connection.responseCode
         if (responseCode !in 200..299) throw IllegalStateException("Catálogo respondeu com código $responseCode")
         val response = connection.inputStream.bufferedReader().use { it.readText() }
-        val array = JSONArray(response)
+        val array = if (show.source == "tvmaze") JSONArray(response)
+            else JSONObject(response).optJSONArray("results") ?: JSONArray()
         val genreNames = mapOf(28 to "Ação", 12 to "Aventura", 16 to "Animação", 35 to "Comédia", 80 to "Crime", 99 to "Documentário", 18 to "Drama", 10751 to "Família", 14 to "Fantasia", 36 to "História", 27 to "Terror", 10402 to "Música", 9648 to "Mistério", 10749 to "Romance", 878 to "Ficção científica", 10770 to "Cinema TV", 53 to "Suspense", 10752 to "Guerra", 37 to "Faroeste")
         buildList {
             for (i in 0 until minOf(array.length(), 30)) {
