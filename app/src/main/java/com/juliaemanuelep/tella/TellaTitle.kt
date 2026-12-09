@@ -20,5 +20,6 @@ internal data class TellaTitle(
     val posterUrl: String = "",
     val summary: String = "",
     val catalogId: Int = 0,
-    val catalogSource: String = ""
+    val catalogSource: String = "",
+    val lastWatchedAt: Long = 0L
 )
