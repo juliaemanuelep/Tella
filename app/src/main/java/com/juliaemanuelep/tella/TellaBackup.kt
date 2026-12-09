@@ -18,6 +18,7 @@ internal fun createBackupJson(titles: List<TellaTitle>): String {
             put("season", title.season); put("episode", title.episode); put("pending", title.pending)
             put("watched", title.watched); put("rating", title.rating); put("posterUrl", title.posterUrl)
             put("summary", title.summary); put("catalogId", title.catalogId); put("catalogSource", title.catalogSource)
+            put("lastWatchedAt", title.lastWatchedAt)
         })
     }
     return JSONObject().apply {
@@ -45,7 +46,7 @@ internal fun parseBackupJson(json: String): List<TellaTitle> {
                 pending = item.optInt("pending").coerceAtLeast(0), watched = item.optInt("watched").coerceAtLeast(0),
                 rating = item.optInt("rating").coerceIn(0, 5), posterUrl = item.optString("posterUrl"),
                 summary = item.optString("summary"), catalogId = item.optInt("catalogId"),
-                catalogSource = item.optString("catalogSource")
+                catalogSource = item.optString("catalogSource"), lastWatchedAt = item.optLong("lastWatchedAt")
             ))
         }
     }
