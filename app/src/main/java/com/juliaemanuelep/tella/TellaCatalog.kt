@@ -3,7 +3,7 @@ package com.juliaemanuelep.tella
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class CatalogShow(val id: Int, val name: String, val year: Int, val genres: String, val posterUrl: String, val summary: String, val type: String = "series", val source: String = "tvmaze")
+internal data class CatalogShow(val id: Int, val name: String, val year: Int, val genres: String, val posterUrl: String, val summary: String, val type: String = "series", val source: String = "tvmaze", val format: String = "")
 
 internal fun searchTvMaze(query: String): List<CatalogShow> {
     val encoded = java.net.URLEncoder.encode(query, "UTF-8")
@@ -31,7 +31,8 @@ internal fun searchTvMaze(query: String): List<CatalogShow> {
                     posterUrl = image?.optString("medium").orEmpty().ifBlank { image?.optString("original").orEmpty() },
                     summary = summary,
                     type = "series",
-                    source = "tvmaze"
+                    source = "tvmaze",
+                    format = show.optString("type")
                 ))
             }
         }
@@ -94,7 +95,7 @@ internal fun getSuggestedTvMaze(): List<CatalogShow> {
         val response = connection.inputStream.bufferedReader().use { it.readText() }
         val array = JSONArray(response)
         buildList {
-            for (i in 0 until minOf(array.length(), 24)) {
+            for (i in 0 until minOf(array.length(), 250)) {
                 val show = array.getJSONObject(i)
                 val image = show.optJSONObject("image")
                 val premiered = show.optString("premiered")
@@ -102,7 +103,7 @@ internal fun getSuggestedTvMaze(): List<CatalogShow> {
                 val genres = (0 until genresArray.length()).map { genresArray.optString(it) }.joinToString(", ")
                 val summary = show.optString("summary").replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
                 val poster = image?.optString("medium").orEmpty().ifBlank { image?.optString("original").orEmpty() }
-                if (poster.isNotBlank()) add(CatalogShow(show.optInt("id"), show.optString("name"), premiered.take(4).toIntOrNull() ?: 0, genres, poster, summary, "series", "tvmaze"))
+                if (poster.isNotBlank()) add(CatalogShow(show.optInt("id"), show.optString("name"), premiered.take(4).toIntOrNull() ?: 0, genres, poster, summary, "series", "tvmaze", show.optString("type")) )
             }
         }
     } finally {
