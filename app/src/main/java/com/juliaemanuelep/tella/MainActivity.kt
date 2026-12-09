@@ -470,7 +470,23 @@ private fun TellaApp() {
 
     selected?.let { item ->
         if (item.type == "series") {
-            SeriesDetailScreen(
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { selected = null },
+                properties = androidx.compose.ui.window.DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = true
+                )
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Bg
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 18.dp, vertical = 16.dp)
+                    ) {
+                        SeriesDetailScreen(
                 item = titles.firstOrNull { it.id == item.id } ?: item,
                 onBack = { selected = null },
                 onAdvance = { counts ->
@@ -504,8 +520,11 @@ private fun TellaApp() {
                     editRating = current.rating
                     selected = null
                 },
-                onDelete = { deleteTarget = item; selected = null }
-            )
+                        onDelete = { deleteTarget = item; selected = null }
+                        )
+                    }
+                }
+            }
         } else {
             AlertDialog(
                 onDismissRequest = { selected = null }, containerColor = Panel,
