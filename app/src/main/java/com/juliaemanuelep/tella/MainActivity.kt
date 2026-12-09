@@ -964,11 +964,11 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
     TabRowTella(listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING"), tab, onTab)
     if (tab == "watching") {
         val watching = titles.filter { it.type == "series" && it.status == "watching" }
-        SectionHeader("EM ACOMPANHAMENTO", watching.size.toString() + " séries")
+        SectionHeader("ASSISTIR A SEGUIR", watching.size.toString() + " séries")
         if (watching.isEmpty()) EmptyState("Nenhuma série em acompanhamento.")
         watching.forEach { item -> SeriesRow(item, { onOpen(item) }, { advance(item) }, releaseInfo[item.id]) }
         val planned = titles.filter { it.type == "series" && it.status == "planned" }
-        SectionHeader("AINDA NÃO COMECEI", planned.size.toString() + " séries")
+        SectionHeader("NÃO INICIADAS", planned.size.toString() + " séries")
         planned.forEach { item ->
             SeriesRow(item, { onOpen(item) }, {
                 val index = titles.indexOfFirst { it.id == item.id }
@@ -991,47 +991,75 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
 @Composable
 private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit, releaseInfo: TellaReleaseInfo? = null) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 5.dp),
+        Modifier.fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0xFF11151E))
+            .clickable(onClick = onOpen)
+            .height(116.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Poster(item.name, Modifier.size(width = 40.dp, height = 56.dp), item.posterUrl)
+        Poster(
+            item.name,
+            Modifier.width(92.dp).fillMaxHeight(),
+            item.posterUrl
+        )
         Column(
-            Modifier.weight(1f).padding(start = 9.dp, end = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
+            Modifier.weight(1f).padding(start = 14.dp, end = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Text(
-                item.name, color = Txt, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
+                item.name,
+                color = Txt,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
-                "T${item.season} · E${item.episode}   •   ${item.pending} pendentes",
-                color = Color(0xFFC4CEDB), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                "T%02d E%02d  ·  %d assistidos".format(item.season, item.episode, item.watched),
+                color = Color(0xFFB9BAC2),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Text(statusText(item.status), color = Color(0xFFA9CFFF), fontSize = 9.sp, maxLines = 1)
+            Text(
+                if (item.genre.isNotBlank()) item.genre else statusText(item.status),
+                color = Muted,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             releaseInfo?.let { info ->
                 val countdown = releaseCountdownText(info)
-                val nextEpisode = if (info.episodeName.isNotBlank()) {
-                    "Próx. T${info.season} E${info.episode} · ${info.episodeName}"
-                } else ""
-                val compactRelease = listOfNotNull(countdown, nextEpisode.takeIf { it.isNotBlank() })
-                    .joinToString("  •  ")
-                if (compactRelease.isNotBlank()) {
-                    Text(compactRelease, color = Blue, fontSize = 8.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!countdown.isNullOrBlank()) {
+                    Text(
+                        countdown,
+                        color = Blue,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
         Box(
-            Modifier.size(27.dp).clip(CircleShape)
+            Modifier.padding(end = 13.dp)
+                .size(36.dp)
+                .clip(CircleShape)
                 .background(Color(0xFF10243B))
-                .border(1.dp, Color(0xFF34506F), CircleShape)
+                .border(1.5.dp, Color(0xFF34506F), CircleShape)
                 .clickable(onClick = onAction),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (item.status == "planned") "+" else "✓", color = Color(0xFF8EC0FF), fontSize = 14.sp)
+            Text(
+                if (item.status == "planned") "✓" else "✓",
+                color = Color(0xFF8EC0FF),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
-    HorizontalDivider(color = Color(0xFF1B2635))
 }
 
 @Composable
