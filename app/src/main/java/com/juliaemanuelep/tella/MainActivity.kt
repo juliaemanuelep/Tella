@@ -279,6 +279,12 @@ private fun TellaApp() {
                                     val updated = syncWatchedRuntime(advanceSeriesEpisode(old, counts), episodes)
                                     if (updated != old) titles[index] = updated
                                 }
+                            }, { id, episodes ->
+                                val index = titles.indexOfFirst { it.id == id }
+                                if (index >= 0) {
+                                    val updated = syncWatchedRuntime(titles[index], episodes)
+                                    if (updated != titles[index]) titles[index] = updated
+                                }
                             }) { showAdd = true }
                             "movies" -> MoviesScreen(titles, movieTab, showRecentHistory, tmdbApiKey, { movieTab = it }, { showAdd = true },
                                 onAddCatalog = { result, watched ->
@@ -950,7 +956,8 @@ private fun SeriesDetailScreen(
 @Composable
 private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, releaseInfo: Map<Int, TellaReleaseInfo>,
     showRecentHistory: Boolean, onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit,
-    onEpisode: (Int, List<TellaEpisode>) -> Unit, onAdd: () -> Unit) {
+    onEpisode: (Int, List<TellaEpisode>) -> Unit,
+    onRuntimeSync: (Int, List<TellaEpisode>) -> Unit, onAdd: () -> Unit) {
     var catalogEpisodes by remember { mutableStateOf<Map<Int, List<TellaEpisode>>>(emptyMap()) }
 
     LaunchedEffect(titles.map { it.id to it.catalogId }) {
@@ -961,6 +968,9 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
             }
         }
         catalogEpisodes = loaded
+        catalogSeries.forEach { item ->
+            loaded[item.id]?.takeIf { it.isNotEmpty() }?.let { onRuntimeSync(item.id, it) }
+        }
     }
 
     fun advance(item: TellaTitle) {
