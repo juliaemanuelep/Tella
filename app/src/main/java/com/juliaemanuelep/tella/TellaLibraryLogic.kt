@@ -4,6 +4,7 @@ internal data class TellaLibraryStats(
     val seriesCount: Int,
     val movieCount: Int,
     val watchedEpisodes: Int,
+    val watchedMinutes: Int,
     val pendingEpisodes: Int,
     val completedMovies: Int,
     val completedSeries: Int,
@@ -98,6 +99,20 @@ internal fun markSeasonWatched(
     )
 }
 
+/** Soma a duração real dos episódios assistidos, conforme o catálogo TVmaze. */
+internal fun calculateWatchedRuntimeMinutes(watchedCount: Int, episodes: List<TellaEpisode>): Int {
+    if (watchedCount <= 0) return 0
+    return episodes.sortedWith(compareBy<TellaEpisode> { it.season }.thenBy { it.number })
+        .take(watchedCount)
+        .sumOf { it.runtime.coerceAtLeast(0) }
+}
+
+internal fun syncWatchedRuntime(title: TellaTitle, episodes: List<TellaEpisode>): TellaTitle {
+    if (title.type != "series" || episodes.isEmpty()) return title
+    val minutes = calculateWatchedRuntimeMinutes(title.watched, episodes)
+    return if (minutes == title.watchedMinutes) title else title.copy(watchedMinutes = minutes)
+}
+
 internal fun calculateLibraryStats(titles: List<TellaTitle>): TellaLibraryStats {
     val series = titles.filter { it.type == "series" }
     val movies = titles.filter { it.type == "movie" }
@@ -114,6 +129,7 @@ internal fun calculateLibraryStats(titles: List<TellaTitle>): TellaLibraryStats 
         seriesCount = series.size,
         movieCount = movies.size,
         watchedEpisodes = watchedEpisodes,
+        watchedMinutes = series.sumOf { it.watchedMinutes.coerceAtLeast(0) },
         pendingEpisodes = pendingEpisodes,
         completedMovies = completedMovies,
         completedSeries = completedSeries,
@@ -122,7 +138,7 @@ internal fun calculateLibraryStats(titles: List<TellaTitle>): TellaLibraryStats 
         plannedSeries = series.count { it.status == "planned" },
         ratedCount = ratedTitles.size,
         averageRating = if (ratedTitles.isEmpty()) 0.0 else ratedTitles.map { it.rating }.average(),
-        estimatedHours = (watchedEpisodes * 45 + completedMovies * 110) / 60,
+        estimatedHours = series.sumOf { it.watchedMinutes.coerceAtLeast(0) } / 60,
         finishedCount = finished,
         completionPercent = if (titles.isEmpty()) 0 else finished * 100 / titles.size,
         genres = genres
