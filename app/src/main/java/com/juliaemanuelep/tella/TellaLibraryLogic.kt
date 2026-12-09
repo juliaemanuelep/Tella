@@ -18,6 +18,19 @@ internal data class TellaLibraryStats(
     val genres: List<Pair<String, Int>>
 )
 
+internal fun ensureUniqueTitleIds(titles: List<TellaTitle>): List<TellaTitle> {
+    val usedIds = mutableSetOf<Int>()
+    var nextId = (titles.map { it.id }.filter { it > 0 }.maxOrNull() ?: 0) + 1
+    return titles.map { title ->
+        if (title.id > 0 && usedIds.add(title.id)) {
+            title
+        } else {
+            while (!usedIds.add(nextId)) nextId++
+            title.copy(id = nextId++)
+        }
+    }
+}
+
 internal fun advanceSeriesEpisode(title: TellaTitle): TellaTitle {
     if (title.type != "series") return title
     return title.copy(
