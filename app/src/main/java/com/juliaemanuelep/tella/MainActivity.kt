@@ -1431,28 +1431,66 @@ private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, l
 @Composable
 private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit, onFavoriteChange: (TellaTitle, Boolean) -> Unit) {
     val stats = calculateLibraryStats(titles)
-    val viewed = titles.count { it.status == "completed" }
+    val totalWatchedMinutes = stats.watchedEpisodes * 45 + stats.completedMovies * 110
+    val watchedMonths = totalWatchedMinutes / (60 * 24 * 30)
+    val watchedDays = (totalWatchedMinutes % (60 * 24 * 30)) / (60 * 24)
+    val watchedHours = (totalWatchedMinutes % (60 * 24)) / 60
     val series = titles.filter { it.type == "series" }
     val movies = titles.filter { it.type == "movie" }
     val favoriteSeries = series.filter { it.favorite }
     val favoriteMovies = movies.filter { it.favorite }
     var picker by remember { mutableStateOf<String?>(null) }
     PageTitle("Perfil", "SUA CONTA")
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("Meu perfil", color = Txt, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Sua coleção pessoal · " + titles.size + " títulos", color = Muted, fontSize = 12.sp)
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier.size(76.dp).clip(CircleShape)
+                .background(Color(0xFF172B49))
+                .border(2.dp, Color(0xFF34547B), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("J", color = Color(0xFFC9DDFF), fontSize = 34.sp, fontWeight = FontWeight.Bold)
         }
-        TextButton(onClick = onEdit) { Text("Configurações", color = Blue) }
+        Text("Meu perfil", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(top = 9.dp))
+        TextButton(onClick = onEdit) {
+            Text("EDITAR", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).clickable { onStat("Tempo assistido") }.padding(16.dp)) {
-            Text("TEMPO ASSISTIDO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Text(stats.estimatedHours.toString() + "h", color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel)
+                .border(1.dp, Line, RoundedCornerShape(16.dp))
+                .clickable { onStat("Episódios assistidos") }.padding(12.dp)
+        ) {
+            Text("EPISÓDIOS ASSISTIDOS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stats.watchedEpisodes.toString(), color = Txt, fontSize = 27.sp,
+                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
         }
-        Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(16.dp)) {
-            Text("TÍTULOS VISTOS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Text(viewed.toString(), color = Txt, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Column(
+            Modifier.weight(1.35f).clip(RoundedCornerShape(16.dp)).background(Panel)
+                .border(1.dp, Line, RoundedCornerShape(16.dp))
+                .clickable { onStat("Tempo estimado") }.padding(12.dp)
+        ) {
+            Text("TEMPO ASSISTIDO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                listOf(
+                    watchedMonths.toString().padStart(2, '0') to "Meses",
+                    watchedDays.toString().padStart(2, '0') to "Dias",
+                    watchedHours.toString().padStart(2, '0') to "Horas"
+                ).forEach { (value, label) ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(value, color = Txt, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text(label, color = Muted, fontSize = 9.sp)
+                    }
+                }
+            }
         }
     }
     ProfileTitleRow("Séries", series.size)
