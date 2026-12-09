@@ -296,9 +296,44 @@ private fun TellaApp() {
     )) {
         Scaffold(
             containerColor = Bg,
-            bottomBar = { if (page != "statistics") BottomNavigationBar(page) { page = it; search = ""; showRecentHistory = false; pullDistance.floatValue = 0f } }
+            bottomBar = { if (page != "statistics") BottomNavigationBar(if (showSettings) "profile" else page) {
+                showSettings = false
+                page = it; search = ""; showRecentHistory = false; pullDistance.floatValue = 0f
+            } }
         ) { padding ->
             Box(Modifier.fillMaxSize().background(Bg).padding(padding), contentAlignment = Alignment.TopCenter) {
+                if (showSettings) {
+                    SettingsScreen(
+                        accountName = firebaseUser?.displayName ?: firebaseUser?.email ?: "Conta pessoal",
+                        accountEmail = firebaseUser?.email.orEmpty(),
+                        isSignedIn = firebaseUser != null,
+                        syncStatus = syncStatus,
+                        apiKey = apiKeyDraft,
+                        onApiKeyChange = { apiKeyDraft = it.trim() },
+                        onSaveApiKey = {
+                            tmdbApiKey = apiKeyDraft
+                            context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
+                                .edit().putString("tmdb_api_key", tmdbApiKey).apply()
+                            backupMessage = "Configuração do catálogo salva."
+                        },
+                        onBack = { showSettings = false },
+                        onSignIn = {
+                            val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                                .requestIdToken(context.getString(R.string.default_web_client_id))
+                                .requestEmail().build()
+                            googleSignInLauncher.launch(GoogleSignIn.getClient(context, options).signInIntent)
+                        },
+                        onSignOut = {
+                            auth.signOut()
+                            GoogleSignIn.getClient(context, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
+                            firebaseUser = null
+                            syncReady = false
+                        },
+                        onExport = { exportBackup.launch("tella-backup.json") },
+                        onImport = { importBackup.launch(arrayOf("application/json", "text/*")) },
+                        onSync = { firebaseUser?.uid?.let { loadCloudLibrary(it) } }
+                    )
+                } else {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
                     if (page != "statistics") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
@@ -391,6 +426,7 @@ private fun TellaApp() {
                         Spacer(Modifier.height(24.dp))
                     }
                 }
+                }
             }
         }
     }
@@ -424,64 +460,6 @@ private fun TellaApp() {
         )
     }
 
-    if (showSettings) {
-        AlertDialog(
-            onDismissRequest = { showSettings = false }, containerColor = Panel,
-            title = { Text("Configurações", color = Txt, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("SUA CONTA", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    if (firebaseUser == null) {
-                        Text("Entre com sua conta Google para manter sua biblioteca sincronizada entre dispositivos.", color = Muted, fontSize = 11.sp)
-                        OutlinedButton(onClick = {
-                            val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                                .requestIdToken(context.getString(R.string.default_web_client_id))
-                                .requestEmail()
-                                .build()
-                            googleSignInLauncher.launch(GoogleSignIn.getClient(context, options).signInIntent)
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Entrar com Google", color = Blue)
-                        }
-                    } else {
-                        Text(firebaseUser?.displayName ?: firebaseUser?.email ?: "Conta Google conectada", color = Txt, fontSize = 13.sp)
-                        Text(syncStatus, color = Muted, fontSize = 11.sp)
-                        OutlinedButton(onClick = {
-                            auth.signOut()
-                            GoogleSignIn.getClient(context, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
-                            firebaseUser = null
-                            syncReady = false
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Sair da conta", color = Blue) }
-                    }
-                    SettingsRow("Aparência", "Tema escuro")
-                    SettingsRow("Privacidade", "Biblioteca pessoal")
-                    Text("BACKUP DA BIBLIOTECA", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    Text("Salve suas séries e filmes em um arquivo JSON ou restaure uma cópia anterior.", color = Muted, fontSize = 11.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { exportBackup.launch("tella-backup.json") }, modifier = Modifier.weight(1f)) {
-                            Text("Exportar", color = Blue)
-                        }
-                        OutlinedButton(onClick = { importBackup.launch(arrayOf("application/json", "text/*")) }, modifier = Modifier.weight(1f)) {
-                            Text("Importar", color = Blue)
-                        }
-                    }
-                    Divider(color = Line)
-                    Text("ATUALIZAÇÕES", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    TellaUpdateCheck()
-                    Divider(color = Line)
-                    Text("CATÁLOGO DE FILMES", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    OutlinedTextField(apiKeyDraft, { apiKeyDraft = it.trim() }, modifier = Modifier.fillMaxWidth(), label = { Text("Chave da API TMDB") }, placeholder = { Text("Cole sua chave aqui") }, singleLine = true)
-                    Text("A chave gratuita do TMDB habilita a busca de filmes com capas, ano, gêneros e sinopse.", color = Muted, fontSize = 11.sp)
-                    Divider(color = Line)
-                    Text("TELLA ${BuildConfig.VERSION_NAME}", color = Muted, fontSize = 11.sp)
-                }
-            },
-            confirmButton = { TextButton(onClick = {
-                tmdbApiKey = apiKeyDraft
-                context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).edit().putString("tmdb_api_key", tmdbApiKey).apply()
-                showSettings = false
-            }) { Text("Salvar", color = Blue) } }
-        )
-    }
 
     pendingBackupImport?.let { imported ->
         AlertDialog(
@@ -1790,6 +1768,155 @@ private fun Poster(name: String, modifier: Modifier = Modifier, posterUrl: Strin
 private fun EmptyState(message: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
         Text(message, color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    accountName: String,
+    accountEmail: String,
+    isSignedIn: Boolean,
+    syncStatus: String,
+    apiKey: String,
+    onApiKeyChange: (String) -> Unit,
+    onSaveApiKey: () -> Unit,
+    onBack: () -> Unit,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+    onSync: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().widthIn(max = 520.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("‹", color = Blue, fontSize = 34.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 18.dp))
+            Text("Configurações", color = Txt, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel2)
+                    .border(1.dp, Line, RoundedCornerShape(22.dp)).clickable {
+                        if (!isSignedIn) onSignIn()
+                    }.padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(58.dp).clip(CircleShape).border(2.dp, Blue, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("●", color = Blue, fontSize = 29.sp)
+                }
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(if (isSignedIn) accountName else "Minha conta", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isSignedIn) accountEmail.ifBlank { syncStatus } else "Gerencie seus dados e preferências", color = Muted, fontSize = 12.sp)
+                }
+                Text("›", color = Txt, fontSize = 30.sp)
+            }
+            SettingsSectionTitle("APARÊNCIA")
+            SettingsCard {
+                SettingsEntry("✦", "Tema", "Tema escuro ativo", "Escuro")
+            }
+            SettingsSectionTitle("NOTIFICAÇÕES")
+            SettingsCard {
+                SettingsEntry("♧", "Novos episódios", "Avisos automáticos sobre episódios e retornos", "Ativo")
+                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 48.dp))
+                SettingsEntry("▣", "Lançamentos", "Informações de estreias e novos títulos", "Automático")
+            }
+            SettingsSectionTitle("DADOS E PRIVACIDADE")
+            SettingsCard {
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onExport).padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("⇧", color = Blue, fontSize = 25.sp, modifier = Modifier.width(42.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Backup da biblioteca", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Salvar uma cópia dos seus dados", color = Muted, fontSize = 12.sp)
+                    }
+                    Text("›", color = Txt, fontSize = 27.sp)
+                }
+                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 48.dp))
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onSync).padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("⟳", color = Blue, fontSize = 25.sp, modifier = Modifier.width(42.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Sincronização", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(syncStatus, color = Muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text("›", color = Txt, fontSize = 27.sp)
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onExport, modifier = Modifier.weight(1f)) { Text("Exportar backup", color = Blue, fontSize = 11.sp) }
+                    OutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) { Text("Restaurar backup", color = Blue, fontSize = 11.sp) }
+                }
+            }
+            SettingsSectionTitle("APLICATIVO")
+            SettingsCard {
+                SettingsEntry("ⓘ", "Sobre o TELLA", "Aplicativo pessoal para séries e filmes")
+                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 48.dp))
+                SettingsEntry("▯", "Versão", "TELLA v${BuildConfig.VERSION_NAME}")
+                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 48.dp))
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text("Catálogo de filmes", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Chave da API TMDB", color = Muted, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = apiKey, onValueChange = onApiKeyChange, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true, placeholder = { Text("Cole sua chave TMDB") }
+                    )
+                    TextButton(onClick = onSaveApiKey) { Text("Salvar configuração", color = Blue) }
+                }
+                HorizontalDivider(color = Line)
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text("Atualizações", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Verifique se existe uma nova versão do TELLA", color = Muted, fontSize = 12.sp)
+                    TellaUpdateCheck()
+                }
+                if (isSignedIn) {
+                    TextButton(onClick = onSignOut) { Text("Sair da conta Google", color = Muted) }
+                } else {
+                    TextButton(onClick = onSignIn) { Text("Conectar conta Google", color = Blue) }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun SettingsSectionTitle(title: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(5.dp).height(22.dp).clip(RoundedCornerShape(4.dp)).background(Blue))
+        Text(title, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
+    }
+}
+
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel2)
+            .border(1.dp, Line, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
+        content = content
+    )
+}
+
+@Composable
+private fun SettingsEntry(icon: String, title: String, subtitle: String, trailing: String = "") {
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, color = Blue, fontSize = 23.sp, modifier = Modifier.width(42.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = Muted, fontSize = 12.sp)
+        }
+        if (trailing.isNotBlank()) Text(trailing, color = Muted, fontSize = 11.sp)
     }
 }
 
