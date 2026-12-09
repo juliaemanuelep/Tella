@@ -277,15 +277,30 @@ private fun TellaApp() {
                                     titles[index] = advanceSeriesEpisode(old)
                                 }
                             }) { showAdd = true }
-                            "movies" -> MoviesScreen(titles, movieTab, showRecentHistory, tmdbApiKey, { movieTab = it }, { showAdd = true }) { result ->
-                                val candidate = TellaTitle(
-                                    id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
-                                    name = result.name, year = result.year, genre = result.genres,
-                                    type = "movie", status = "planned", posterUrl = result.posterUrl,
-                                    summary = result.summary, catalogId = result.id, catalogSource = result.source
-                                )
-                                if (!isTitleAlreadyInLibrary(titles.toList(), candidate)) titles.add(candidate)
-                            }
+                            "movies" -> MoviesScreen(titles, movieTab, showRecentHistory, tmdbApiKey, { movieTab = it }, { showAdd = true },
+                                onAddCatalog = { result, watched ->
+                                    val candidate = TellaTitle(
+                                        id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
+                                        name = result.name, year = result.year, genre = result.genres,
+                                        type = "movie", status = if (watched) "completed" else "planned",
+                                        posterUrl = result.posterUrl, summary = result.summary,
+                                        catalogId = result.id, catalogSource = result.source,
+                                        lastWatchedAt = if (watched) System.currentTimeMillis() else 0L
+                                    )
+                                    if (!isTitleAlreadyInLibrary(titles.toList(), candidate)) titles.add(candidate)
+                                },
+                                onSetWatched = { movie, watched ->
+                                    val index = titles.indexOfFirst { item ->
+                                        item.type == "movie" && (
+                                            (movie.id > 0 && item.catalogId == movie.id && item.catalogSource == movie.source) ||
+                                            item.name.equals(movie.name, ignoreCase = true)
+                                        )
+                                    }
+                                    if (index >= 0) titles[index] = titles[index].copy(
+                                        status = if (watched) "completed" else "planned",
+                                        lastWatchedAt = if (watched) System.currentTimeMillis() else 0L
+                                    )
+                                })
                             "discover" -> DiscoverScreen(titles, search, { search = it }, tmdbApiKey, { selected = it }, { showAdd = true }) { result ->
                                 val candidate = TellaTitle(
                                     id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
@@ -724,7 +739,9 @@ private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit
 
 @Composable
 private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistory: Boolean, tmdbApiKey: String,
-    onTab: (String) -> Unit, onAdd: () -> Unit, onAddCatalog: (CatalogShow) -> Unit) {
+    onTab: (String) -> Unit, onAdd: () -> Unit,
+    onAddCatalog: (CatalogShow, Boolean) -> Unit,
+    onSetWatched: (CatalogShow, Boolean) -> Unit) {
     var selectedMovie by remember { mutableStateOf<CatalogShow?>(null) }
     var similarMovies by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
     var similarLoading by remember { mutableStateOf(false) }
@@ -763,19 +780,26 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
 
     val currentMovie = selectedMovie
     if (currentMovie != null) {
-        val alreadyAdded = titles.any { item ->
+        val libraryMovie = titles.firstOrNull { item ->
             item.type == "movie" && (
                 (currentMovie.id > 0 && item.catalogId == currentMovie.id && item.catalogSource == currentMovie.source) ||
                 item.name.equals(currentMovie.name, ignoreCase = true)
             )
         }
+        val alreadyAdded = libraryMovie != null
+        val isWatched = libraryMovie?.status == "completed"
         CatalogDetailScreen(
             show = currentMovie,
             similar = similarMovies.filterNot { it.id == currentMovie.id && it.source == currentMovie.source },
             loadingSimilar = similarLoading,
             alreadyAdded = alreadyAdded,
             onBack = { selectedMovie = null },
-            onAdd = { onAddCatalog(currentMovie) },
+            onAdd = { onAddCatalog(currentMovie, false) },
+            onSetWatched = { watched ->
+                if (alreadyAdded) onSetWatched(currentMovie, watched)
+                else onAddCatalog(currentMovie, true)
+            },
+            isWatched = isWatched,
             onOpenSimilar = { selectedMovie = it }
         )
     } else {
@@ -969,7 +993,7 @@ private fun CatalogPosterGrid(items: List<CatalogShow>, onOpen: (CatalogShow) ->
 }
 
 @Composable
-private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, loadingSimilar: Boolean, alreadyAdded: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onOpenSimilar: (CatalogShow) -> Unit) {
+private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, loadingSimilar: Boolean, alreadyAdded: Boolean, isWatched: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onSetWatched: (Boolean) -> Unit, onOpenSimilar: (CatalogShow) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("‹", color = Txt, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 16.dp))
         Text("Detalhes", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -979,8 +1003,20 @@ private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, l
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE090C12)))))
         Text(show.name, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(20.dp))
     }
-    Button(onClick = onAdd, enabled = !alreadyAdded, modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = if (alreadyAdded) Panel2 else Blue, contentColor = if (alreadyAdded) Muted else Color(0xFF071426))) {
-        Text(if (alreadyAdded) "Já está na sua biblioteca" else "＋  Adicionar à lista", fontWeight = FontWeight.Bold)
+    if (!alreadyAdded) {
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
+            Text("＋  Adicionar à lista", fontWeight = FontWeight.Bold)
+        }
+        OutlinedButton(onClick = { onSetWatched(true) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text("✓  Adicionar como assistido", color = Blue, fontWeight = FontWeight.Bold)
+        }
+    } else {
+        Button(onClick = { onSetWatched(!isWatched) }, modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = if (isWatched) Panel2 else Blue,
+                contentColor = if (isWatched) Txt else Color(0xFF071426))) {
+            Text(if (isWatched) "✓ Assistido · Desfazer" else "Marcar como assistido", fontWeight = FontWeight.Bold)
+        }
     }
     Text((if (show.year > 0) "Lançamento · " + show.year else "Ano não informado") + (if (show.type == "series") " · Série" else " · Filme"), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 20.dp))
     if (show.summary.isNotBlank()) Text(show.summary, color = Txt, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 12.dp))
