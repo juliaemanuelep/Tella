@@ -259,12 +259,12 @@ private fun TellaApp() {
     )) {
         Scaffold(
             containerColor = Bg,
-            bottomBar = { BottomNavigationBar(page) { page = it; search = ""; showRecentHistory = false; pullDistance.floatValue = 0f } }
+            bottomBar = { if (page != "statistics") BottomNavigationBar(page) { page = it; search = ""; showRecentHistory = false; pullDistance.floatValue = 0f } }
         ) { padding ->
             Box(Modifier.fillMaxSize().background(Bg).padding(padding), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
-                    Header { apiKeyDraft = tmdbApiKey; showSettings = true }
+                    if (page != "statistics") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
                     Column(Modifier.weight(1f).fillMaxWidth()
                         .nestedScroll(historyPullConnection)
                         .verticalScroll(mainScrollState)
@@ -290,7 +290,10 @@ private fun TellaApp() {
                                 }
                                 page = if (result.type == "series") "series" else "movies"
                             }
-                            else -> ProfileScreen(titles, { statDetail = it }, { apiKeyDraft = tmdbApiKey; showSettings = true }, { selected = it })
+                            "statistics" -> StatisticsScreen(titles, { page = "profile" }, { selected = it })
+                            else -> ProfileScreen(titles, { stat ->
+                                if (stat == "Tempo assistido") page = "statistics" else statDetail = stat
+                            }, { apiKeyDraft = tmdbApiKey; showSettings = true }, { selected = it })
                         }
                         Spacer(Modifier.height(24.dp))
                     }
@@ -855,7 +858,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         Triple(movieCount.toString(), "FILMES", "Todos os filmes"),
         Triple(watchedEpisodes.toString(), "EPISÓDIOS ASSISTIDOS", "Episódios assistidos"),
         Triple(completedMovies.toString(), "FILMES ASSISTIDOS", "Filmes assistidos"),
-        Triple(totalHours.toString() + "h", "TEMPO ESTIMADO", "Tempo estimado")
+        Triple(totalHours.toString() + "h", "TEMPO ASSISTIDO", "Tempo assistido")
     )
     statCards.chunked(2).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
