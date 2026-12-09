@@ -46,6 +46,49 @@ internal fun searchTvMaze(query: String): List<CatalogShow> {
  * Retorna a quantidade de episódios regulares por temporada para uma série TVmaze.
  * O endpoint fornece a numeração real por temporada, permitindo avançar corretamente.
  */
+internal data class TellaEpisode(
+    val season: Int,
+    val number: Int,
+    val name: String,
+    val summary: String,
+    val airDate: String,
+    val runtime: Int
+)
+
+/** Carrega a lista completa de episódios regulares, com nomes e dados por temporada. */
+internal fun getTvMazeEpisodes(showId: Int): List<TellaEpisode> {
+    require(showId > 0) { "ID da série inválido" }
+    val connection = java.net.URL("https://api.tvmaze.com/shows/$showId/episodes?specials=0")
+        .openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 12000
+    connection.readTimeout = 15000
+    connection.requestMethod = "GET"
+    return try {
+        val responseCode = connection.responseCode
+        if (responseCode !in 200..299) throw IllegalStateException("TVmaze respondeu com código $responseCode")
+        val episodes = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+        buildList {
+            for (i in 0 until episodes.length()) {
+                val episode = episodes.optJSONObject(i) ?: continue
+                val season = episode.optInt("season", 0)
+                val number = episode.optInt("number", 0)
+                if (season <= 0 || number <= 0 || episode.optString("type", "regular") != "regular") continue
+                val rawSummary = episode.optString("summary")
+                add(TellaEpisode(
+                    season = season,
+                    number = number,
+                    name = episode.optString("name").ifBlank { "Episódio $number" },
+                    summary = rawSummary.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim(),
+                    airDate = episode.optString("airdate"),
+                    runtime = episode.optInt("runtime", 0)
+                ))
+            }
+        }.sortedWith(compareBy<TellaEpisode> { it.season }.thenBy { it.number })
+    } finally {
+        connection.disconnect()
+    }
+}
+
 internal fun getTvMazeSeasonEpisodeCounts(showId: Int): Map<Int, Int> {
     require(showId > 0) { "ID da série inválido" }
     val connection = java.net.URL("https://api.tvmaze.com/shows/$showId/episodes?specials=0")
