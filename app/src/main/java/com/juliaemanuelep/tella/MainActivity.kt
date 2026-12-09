@@ -452,7 +452,7 @@ private fun TellaApp() {
                     val index = titles.indexOfFirst { it.id == item.id }
                     if (index >= 0) {
                         val old = titles[index]
-                        titles[index] = if (item.type == "series") advanceSeriesEpisode(old) else old.copy(status = "completed")
+                        titles[index] = if (item.type == "series") advanceSeriesEpisode(old) else old.copy(status = "completed", lastWatchedAt = System.currentTimeMillis())
                     }
                     selected = null
                 }) { Text(if (item.type == "series") "Avançar episódio" else "Marcar assistido", color = Blue) }
@@ -517,7 +517,8 @@ private fun TellaApp() {
                             season = editSeason.toIntOrNull()?.coerceAtLeast(1) ?: 1,
                             episode = editEpisode.toIntOrNull()?.coerceAtLeast(1) ?: 1,
                             pending = editPending.toIntOrNull()?.coerceAtLeast(0) ?: 0,
-                            rating = editRating
+                            rating = editRating,
+                            lastWatchedAt = if (editStatus == "completed" && item.status != "completed") System.currentTimeMillis() else item.lastWatchedAt
                         )
                     }
                     editTarget = null
@@ -642,8 +643,8 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
     showRecentHistory: Boolean, onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit,
     onEpisode: (Int) -> Unit, onAdd: () -> Unit) {
     if (showRecentHistory) {
-        val recent = titles.filter { it.type == "series" && it.watched > 0 }
-            .sortedByDescending { it.id }.take(6)
+        val recent = titles.filter { it.type == "series" && it.lastWatchedAt > 0L }
+            .sortedByDescending { it.lastWatchedAt }.take(6)
         SectionHeader("ÚLTIMOS ASSISTIDOS", "Séries")
         if (recent.isEmpty()) EmptyState("Os episódios assistidos aparecerão aqui.")
         recent.forEach { item -> SeriesRow(item, { onOpen(item) }, { onEpisode(item.id) }, releaseInfo[item.id]) }
@@ -708,8 +709,8 @@ private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit
 private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistory: Boolean,
     onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit) {
     if (showRecentHistory) {
-        val recent = titles.filter { it.type == "movie" && it.status == "completed" }
-            .sortedByDescending { it.id }.take(6)
+        val recent = titles.filter { it.type == "movie" && it.lastWatchedAt > 0L }
+            .sortedByDescending { it.lastWatchedAt }.take(6)
         SectionHeader("ÚLTIMOS ASSISTIDOS", "Filmes")
         MovieGrid(recent, onOpen)
         HorizontalDivider(color = Line)
