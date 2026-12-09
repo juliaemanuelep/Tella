@@ -69,7 +69,7 @@ class TellaLibraryLogicTest {
         val updated = advanceSeriesEpisode(planned, mapOf(1 to 8, 2 to 10))
 
         assertEquals("watching", updated.status)
-        assertEquals(1, updated.episode)
+        assertEquals(2, updated.episode)
         assertEquals(1, updated.watched)
     }
 
@@ -99,7 +99,10 @@ class TellaLibraryLogicTest {
 
         val updated = advanceSeriesEpisode(series, mapOf(1 to 8, 2 to 10))
 
-        assertEquals(series, updated)
+        assertEquals("completed", updated.status)
+        assertEquals(2, updated.season)
+        assertEquals(10, updated.episode)
+        assertEquals(20, updated.watched)
     }
 
     @Test
