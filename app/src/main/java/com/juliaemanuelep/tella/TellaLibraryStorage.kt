@@ -27,7 +27,8 @@ private fun parseStoredTitles(stored: String): List<TellaTitle> {
                 summary = item.optString("summary"),
                 catalogId = item.optInt("catalogId"),
                 catalogSource = item.optString("catalogSource"),
-                lastWatchedAt = item.optLong("lastWatchedAt", if (item.optInt("watched") > 0 || (item.optString("type") == "movie" && item.optString("status") == "completed")) System.currentTimeMillis() else 0L)
+                lastWatchedAt = item.optLong("lastWatchedAt", if (item.optInt("watched") > 0 || (item.optString("type") == "movie" && item.optString("status") == "completed")) System.currentTimeMillis() else 0L),
+                favorite = item.optBoolean("favorite", false)
             ))
         }
     }
@@ -99,6 +100,7 @@ internal fun saveTitles(context: Context, titles: List<TellaTitle>) {
             put("catalogId", title.catalogId)
             put("catalogSource", title.catalogSource)
             put("lastWatchedAt", title.lastWatchedAt)
+            put("favorite", title.favorite)
         })
     }
     editor.putString("titles", array.toString()).apply()
@@ -164,7 +166,8 @@ internal fun mergeTitleLibraries(local: List<TellaTitle>, cloud: List<TellaTitle
                 summary = existing.summary.ifBlank { incoming.summary },
                 catalogId = if (existing.catalogId > 0) existing.catalogId else incoming.catalogId,
                 catalogSource = existing.catalogSource.ifBlank { incoming.catalogSource },
-                lastWatchedAt = maxOf(existing.lastWatchedAt, incoming.lastWatchedAt)
+                lastWatchedAt = maxOf(existing.lastWatchedAt, incoming.lastWatchedAt),
+                favorite = existing.favorite || incoming.favorite
             )
         }
     }
