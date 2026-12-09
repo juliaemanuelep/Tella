@@ -779,6 +779,15 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
             onOpenSimilar = { selectedMovie = it }
         )
     } else {
+        if (showRecentHistory) {
+            val recent = titles.filter { it.type == "movie" && it.lastWatchedAt > 0L }
+                .sortedByDescending { it.lastWatchedAt }.take(6)
+            SectionHeader("ÚLTIMOS ASSISTIDOS", "Filmes")
+            if (recent.isEmpty()) EmptyState("Os filmes assistidos aparecerão aqui.")
+            else MovieGrid(recent) { openMovie(it) }
+            HorizontalDivider(color = Line)
+        }
+
         PageTitle("Filmes")
         val movies = titles.filter { it.type == "movie" }
         if (movies.isEmpty()) {
