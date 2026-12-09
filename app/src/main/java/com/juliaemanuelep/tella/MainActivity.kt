@@ -469,69 +469,109 @@ private fun TellaApp() {
     }
 
     selected?.let { item ->
-        AlertDialog(
-            onDismissRequest = { selected = null }, containerColor = Panel,
-            title = { Text(item.name, color = Txt, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text((if (item.year > 0) item.year.toString() else "Ano não informado") + " · " + item.genre, color = Muted)
-                    Text(if (item.type == "series") "Temporada " + item.season + " · Episódio " + item.episode else "Filme", color = Txt)
-                    Text("Status: " + statusText(item.status), color = Blue)
-                    if (item.type == "series") Text(item.pending.toString() + " episódios pendentes", color = Muted)
-                    if (item.type == "series") {
-                        val info = releaseInfo[item.id]
-                        if (info == null) Text("Aguardando data de retorno do catálogo.", color = Muted, fontSize = 11.sp)
-                        else {
-                            releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 12.sp) }
-                            if (info.episodeName.isNotBlank()) Text(
-                                "Próximo episódio: T" + info.season + " · E" + info.episode + " — " + info.episodeName,
-                                color = Muted, fontSize = 11.sp
-                            )
-                        }
-                    }
-                    if (item.rating > 0) Text("Avaliação: " + "★".repeat(item.rating), color = Color(0xFFF5C45B))
-                    if (item.summary.isNotBlank()) Text(item.summary, color = Muted, fontSize = 12.sp)
-                    TextButton(onClick = {
-                        val index = titles.indexOfFirst { it.id == item.id }
-                        if (index >= 0) {
-                            val current = titles[index]
-                            val statuses = if (item.type == "series") listOf("watching", "paused", "completed", "planned") else listOf("planned", "completed")
-                            val next = statuses[(statuses.indexOf(current.status).coerceAtLeast(0) + 1) % statuses.size]
-                            titles[index] = current.copy(status = next)
-                            selected = titles[index]
-                        }
-                    }) { Text("Alterar status", color = Blue) }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
+        if (item.type == "series") {
+            SeriesDetailScreen(
+                item = titles.firstOrNull { it.id == item.id } ?: item,
+                onBack = { selected = null },
+                onAdvance = { counts ->
                     val index = titles.indexOfFirst { it.id == item.id }
                     if (index >= 0) {
                         val old = titles[index]
-                        titles[index] = if (item.type == "series") advanceSeriesEpisode(old) else old.copy(status = "completed", lastWatchedAt = System.currentTimeMillis())
+                        val updated = advanceSeriesEpisode(old, counts)
+                        if (updated != old) {
+                            titles[index] = updated
+                            selected = updated
+                        }
                     }
+                },
+                onStatusChange = { status ->
+                    val index = titles.indexOfFirst { it.id == item.id }
+                    if (index >= 0) {
+                        titles[index] = titles[index].copy(status = status)
+                        selected = titles[index]
+                    }
+                },
+                onEdit = {
+                    val current = titles.firstOrNull { it.id == item.id } ?: item
+                    editTarget = current
+                    editName = current.name
+                    editYear = if (current.year > 0) current.year.toString() else ""
+                    editGenre = current.genre
+                    editStatus = current.status
+                    editSeason = current.season.toString()
+                    editEpisode = current.episode.toString()
+                    editPending = current.pending.toString()
+                    editRating = current.rating
                     selected = null
-                }) { Text(if (item.type == "series") "Avançar episódio" else "Marcar assistido", color = Blue) }
-            },
-            dismissButton = {
-                Row {
+                },
+                onDelete = { deleteTarget = item; selected = null }
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = { selected = null }, containerColor = Panel,
+                title = { Text(item.name, color = Txt, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text((if (item.year > 0) item.year.toString() else "Ano não informado") + " · " + item.genre, color = Muted)
+                        Text(if (item.type == "series") "Temporada " + item.season + " · Episódio " + item.episode else "Filme", color = Txt)
+                        Text("Status: " + statusText(item.status), color = Blue)
+                        if (item.type == "series") Text(item.pending.toString() + " episódios pendentes", color = Muted)
+                        if (item.type == "series") {
+                            val info = releaseInfo[item.id]
+                            if (info == null) Text("Aguardando data de retorno do catálogo.", color = Muted, fontSize = 11.sp)
+                            else {
+                                releaseCountdownText(info)?.let { Text(it, color = Blue, fontSize = 12.sp) }
+                                if (info.episodeName.isNotBlank()) Text(
+                                    "Próximo episódio: T" + info.season + " · E" + info.episode + " — " + info.episodeName,
+                                    color = Muted, fontSize = 11.sp
+                                )
+                            }
+                        }
+                        if (item.rating > 0) Text("Avaliação: " + "★".repeat(item.rating), color = Color(0xFFF5C45B))
+                        if (item.summary.isNotBlank()) Text(item.summary, color = Muted, fontSize = 12.sp)
+                        TextButton(onClick = {
+                            val index = titles.indexOfFirst { it.id == item.id }
+                            if (index >= 0) {
+                                val current = titles[index]
+                                val statuses = if (item.type == "series") listOf("watching", "paused", "completed", "planned") else listOf("planned", "completed")
+                                val next = statuses[(statuses.indexOf(current.status).coerceAtLeast(0) + 1) % statuses.size]
+                                titles[index] = current.copy(status = next)
+                                selected = titles[index]
+                            }
+                        }) { Text("Alterar status", color = Blue) }
+                    }
+                },
+                confirmButton = {
                     TextButton(onClick = {
-                        editTarget = item
-                        editName = item.name
-                        editYear = if (item.year > 0) item.year.toString() else ""
-                        editGenre = item.genre
-                        editStatus = item.status
-                        editSeason = item.season.toString()
-                        editEpisode = item.episode.toString()
-                        editPending = item.pending.toString()
-                        editRating = item.rating
+                        val index = titles.indexOfFirst { it.id == item.id }
+                        if (index >= 0) {
+                            val old = titles[index]
+                            titles[index] = if (item.type == "series") advanceSeriesEpisode(old) else old.copy(status = "completed", lastWatchedAt = System.currentTimeMillis())
+                        }
                         selected = null
-                    }) { Text("Editar", color = Blue) }
-                    TextButton(onClick = { deleteTarget = item; selected = null }) { Text("Excluir", color = Color(0xFFFF7777)) }
-                    TextButton(onClick = { selected = null }) { Text("Fechar", color = Muted) }
+                    }) { Text(if (item.type == "series") "Avançar episódio" else "Marcar assistido", color = Blue) }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = {
+                            editTarget = item
+                            editName = item.name
+                            editYear = if (item.year > 0) item.year.toString() else ""
+                            editGenre = item.genre
+                            editStatus = item.status
+                            editSeason = item.season.toString()
+                            editEpisode = item.episode.toString()
+                            editPending = item.pending.toString()
+                            editRating = item.rating
+                            selected = null
+                        }) { Text("Editar", color = Blue) }
+                        TextButton(onClick = { deleteTarget = item; selected = null }) { Text("Excluir", color = Color(0xFFFF7777)) }
+                        TextButton(onClick = { selected = null }) { Text("Fechar", color = Muted) }
+                    }
                 }
-            }
-        )
+            )
+        }
+        }
     }
 
     editTarget?.let { item ->
@@ -691,6 +731,142 @@ private fun SectionHeader(title: String, count: String = "") {
         Text(title, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.weight(1f))
         Text(count, color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun SeriesDetailScreen(
+    item: TellaTitle,
+    onBack: () -> Unit,
+    onAdvance: (Map<Int, Int>) -> Unit,
+    onStatusChange: (String) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var episodes by remember(item.id, item.catalogId) { mutableStateOf<List<TellaEpisode>>(emptyList()) }
+    var loading by remember(item.id, item.catalogId) { mutableStateOf(false) }
+    var loadError by remember(item.id, item.catalogId) { mutableStateOf("") }
+    var selectedSeason by remember(item.id) { mutableIntStateOf(item.season.coerceAtLeast(1)) }
+
+    LaunchedEffect(item.catalogId, item.catalogSource) {
+        if (item.catalogId > 0 && item.catalogSource == "tvmaze") {
+            loading = true
+            loadError = ""
+            try {
+                episodes = withContext(Dispatchers.IO) { getTvMazeEpisodes(item.catalogId) }
+                if (episodes.isNotEmpty() && episodes.none { it.season == selectedSeason }) {
+                    selectedSeason = episodes.firstOrNull { it.season >= item.season }?.season
+                        ?: episodes.last().season
+                }
+            } catch (_: Exception) {
+                loadError = "Não foi possível carregar os episódios. Verifique sua conexão."
+            }
+            loading = false
+        }
+    }
+
+    val seasonCounts = episodes.groupBy { it.season }.mapValues { (_, list) -> list.maxOfOrNull { it.number } ?: 0 }
+    val seasons = episodes.map { it.season }.distinct().sorted()
+    val visibleEpisodes = episodes.filter { it.season == selectedSeason }.sortedBy { it.number }
+
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("‹", color = Txt, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 16.dp))
+        Text("Detalhes da série", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+    }
+    Box(Modifier.fillMaxWidth().height(270.dp).clip(RoundedCornerShape(18.dp)).background(Panel2)) {
+        if (item.posterUrl.isNotBlank()) AsyncImage(
+            model = item.posterUrl, contentDescription = "Pôster de " + item.name,
+            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+        )
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF0090C12)))))
+        Text(item.name, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.align(Alignment.BottomStart).padding(20.dp))
+    }
+    Text((if (item.year > 0) item.year.toString() else "Ano não informado") + " · " + item.genre,
+        color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp))
+    Text("Status: " + statusText(item.status), color = Blue, fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp))
+    Text("Progresso: " + item.watched + " episódios assistidos · " + item.pending + " pendentes",
+        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        listOf("watching" to "Acompanhando", "paused" to "Pausada", "completed" to "Concluída", "planned" to "Quero assistir").forEach { (value, label) ->
+            FilterChip(selected = item.status == value, onClick = { onStatusChange(value) },
+                label = { Text(label, fontSize = 10.sp) })
+        }
+    }
+    if (item.summary.isNotBlank()) Text(item.summary, color = Txt, fontSize = 14.sp, lineHeight = 21.sp,
+        modifier = Modifier.padding(top = 12.dp))
+    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("TEMPORADAS E EPISÓDIOS", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        if (seasons.isNotEmpty()) Text(seasons.size.toString() + " temporadas", color = Muted, fontSize = 11.sp)
+    }
+    if (loading) {
+        Box(Modifier.fillMaxWidth().padding(22.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = Blue)
+        }
+    } else if (loadError.isNotBlank()) {
+        Text(loadError, color = Color(0xFFFF9B9B), fontSize = 12.sp)
+        Text("Feche e abra os detalhes para tentar novamente.", color = Muted, fontSize = 11.sp)
+    } else if (episodes.isNotEmpty()) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            seasons.forEach { season ->
+                FilterChip(selected = selectedSeason == season, onClick = { selectedSeason = season },
+                    label = { Text("Temporada $season") })
+            }
+        }
+        Text("Temporada $selectedSeason · " + visibleEpisodes.size + " episódios",
+            color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 9.dp))
+        visibleEpisodes.forEach { episode ->
+            val watched = item.status == "completed" || episode.season < item.season ||
+                (episode.season == item.season && episode.number < item.episode)
+            val isNext = episode.season == item.season && episode.number == item.episode
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel)
+                .border(1.dp, if (isNext) Blue else Line, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("S%02d · E%02d".format(episode.season, episode.number),
+                        color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(9.dp))
+                    Text(episode.name, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f))
+                    if (watched) Text("✓", color = Color(0xFF00E85B), fontSize = 18.sp)
+                }
+                if (episode.airDate.isNotBlank() || episode.runtime > 0) {
+                    Text(listOfNotNull(episode.airDate.takeIf { it.isNotBlank() },
+                        episode.runtime.takeIf { it > 0 }?.let { "$it min" }).joinToString(" · "),
+                        color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+                if (episode.summary.isNotBlank()) Text(episode.summary, color = Muted, fontSize = 11.sp,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                if (isNext && !watched) {
+                    Button(onClick = { onAdvance(seasonCounts) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
+                        Text("✓  Marcar como assistido", fontWeight = FontWeight.Bold)
+                    }
+                } else if (!watched) {
+                    Text("Ainda não assistido", color = Muted, fontSize = 10.sp,
+                        modifier = Modifier.padding(top = 7.dp))
+                } else {
+                    Text("Assistido", color = Color(0xFF00E85B), fontSize = 10.sp,
+                        modifier = Modifier.padding(top = 7.dp))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    } else {
+        Text("Esta série não tem episódios detalhados disponíveis no catálogo.",
+            color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
+        Text("Temporada atual: ${item.season} · Próximo episódio: ${item.episode}",
+            color = Txt, fontSize = 13.sp)
+        Button(onClick = { onAdvance(emptyMap()) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
+            Text("Marcar próximo episódio como assistido")
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton(onClick = onEdit) { Text("Editar série", color = Blue) }
+        TextButton(onClick = onDelete) { Text("Excluir", color = Color(0xFFFF7777)) }
     }
 }
 
