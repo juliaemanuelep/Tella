@@ -875,6 +875,51 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
 }
 
 @Composable
+private fun CatalogPosterGrid(items: List<CatalogShow>, onOpen: (CatalogShow) -> Unit) {
+    items.chunked(3).forEach { rowItems ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            rowItems.forEach { show ->
+                Column(Modifier.weight(1f).clickable { onOpen(show) }) {
+                    Poster(show.name, Modifier.fillMaxWidth().aspectRatio(0.68f), show.posterUrl)
+                    Text(show.name, color = Txt, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
+                }
+            }
+            repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, loadingSimilar: Boolean, alreadyAdded: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onOpenSimilar: (CatalogShow) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("‹", color = Txt, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 16.dp))
+        Text("Detalhes", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+    }
+    Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(18.dp)).background(Panel2)) {
+        if (show.posterUrl.isNotBlank()) AsyncImage(model = show.posterUrl, contentDescription = "Pôster de " + show.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE090C12)))))
+        Text(show.name, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(20.dp))
+    }
+    Button(onClick = onAdd, enabled = !alreadyAdded, modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = if (alreadyAdded) Panel2 else Blue, contentColor = if (alreadyAdded) Muted else Color(0xFF071426))) {
+        Text(if (alreadyAdded) "Já está na sua biblioteca" else "＋  Adicionar à lista", fontWeight = FontWeight.Bold)
+    }
+    Text((if (show.year > 0) "Lançamento · " + show.year else "Ano não informado") + (if (show.type == "series") " · Série" else " · Filme"), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 20.dp))
+    if (show.summary.isNotBlank()) Text(show.summary, color = Txt, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 12.dp))
+    if (show.genres.isNotBlank()) Text(show.genres, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+    SectionHeader("OUTRAS PESSOAS TAMBÉM ASSISTIRAM", "Títulos parecidos por gênero")
+    if (loadingSimilar) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
+    else if (similar.isEmpty()) EmptyState("Ainda não há recomendações semelhantes disponíveis.")
+    else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        similar.forEach { item ->
+            Column(Modifier.width(112.dp).clickable { onOpenSimilar(item) }) {
+                Poster(item.name, Modifier.fillMaxWidth().height(158.dp), item.posterUrl)
+                Text(item.name, color = Txt, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp))
+                Text(if (item.year > 0) item.year.toString() else "", color = Muted, fontSize = 10.sp)
+            }
+        }
+    }
+}
+@Composable
 private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit, onFavoriteChange: (TellaTitle, Boolean) -> Unit) {
     val stats = calculateLibraryStats(titles)
     val viewed = titles.count { it.status == "completed" }
