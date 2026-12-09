@@ -1021,60 +1021,59 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
         if (upcoming.isEmpty()) EmptyState("Ainda não há datas de retorno confirmadas para suas séries.")
         upcoming.forEach { item -> SeriesRow(item, { onOpen(item) }, { advance(item) }, releaseInfo[item.id]) }
     }
-    Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
-        Text("+ Adicionar série", fontWeight = FontWeight.Bold)
-    }
 }
 
 @Composable
 private fun SeriesRow(item: TellaTitle, onOpen: () -> Unit, onAction: () -> Unit, releaseInfo: TellaReleaseInfo? = null) {
+    val isPlanned = item.status == "planned"
     Row(
         Modifier.fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF11151E))
+            .padding(vertical = 7.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0xFF141A25))
+            .border(1.dp, Color(0xFF202B3A), RoundedCornerShape(20.dp))
             .clickable(onClick = onOpen)
-            .height(104.dp),
+            .height(116.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Poster(
             item.name,
-            Modifier.width(82.dp).fillMaxHeight(),
+            Modifier.width(88.dp).fillMaxHeight(),
             item.posterUrl
         )
         Column(
             Modifier.weight(1f).padding(start = 14.dp, end = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Text(
                 item.name,
                 color = Txt,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                "T%02d  ·  E%02d".format(item.season, item.episode),
-                color = Color(0xFFB9BAC2),
+                "T%02d  ·  E%02d".format(item.season.coerceAtLeast(1), item.episode.coerceAtLeast(1)),
+                color = Color(0xFFB9C5D5),
                 fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1
             )
         }
         Box(
             Modifier.padding(end = 13.dp)
-                .size(36.dp)
+                .size(38.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF10243B))
-                .border(1.5.dp, Color(0xFF34506F), CircleShape)
+                .background(if (isPlanned) Color(0xFF10243B) else Color(0xFF142C45))
+                .border(1.5.dp, Color(0xFF3C6590), CircleShape)
                 .clickable(onClick = onAction),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                "✓",
-                color = Color(0xFF8EC0FF),
-                fontSize = 18.sp,
+                if (isPlanned) "+" else "✓",
+                color = Color(0xFF9BCBFF),
+                fontSize = if (isPlanned) 23.sp else 19.sp,
                 fontWeight = FontWeight.Medium
             )
         }
