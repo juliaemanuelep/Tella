@@ -754,11 +754,13 @@ private fun Header(onSettings: () -> Unit) {
 
 @Composable
 private fun BottomNavigationBar(current: String, compactSeries: Boolean = false, onSelect: (String) -> Unit) {
-    val items = if (compactSeries) {
-        listOf("series" to ("▤" to "Episodes"), "discover" to ("⌕" to "Discover"), "profile" to ("◉" to "Profile"))
-    } else {
-        listOf("series" to ("▤" to "Séries"), "movies" to ("▣" to "Filmes"), "discover" to ("⌕" to "Descobrir"), "profile" to ("◉" to "Perfil"))
-    }
+    // Keep all main destinations visible, including Movies, on the Series home screen.
+    val items = listOf(
+        "series" to ("▤" to "Episodes"),
+        "movies" to ("▣" to "Movies"),
+        "discover" to ("⌕" to "Discover"),
+        "profile" to ("◉" to "Profile")
+    )
     Row(Modifier.fillMaxWidth().background(Color(0xFF0C121D)).border(0.5.dp, Line)
         .navigationBarsPadding().height(62.dp),
         horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
