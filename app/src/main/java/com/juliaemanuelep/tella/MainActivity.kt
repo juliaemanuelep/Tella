@@ -340,7 +340,7 @@ private fun TellaApp() {
                     )
                 } else {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
-                    .background(if (page == "discover" || page == "series" || page == "movies") Color(0xFFF3F3F1) else Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
+                    .background(if (page == "discover" || page == "series" || page == "movies") Color(0xFFF3F3F1) else Bg)) {
                     if (page != "statistics" && page != "series" && page != "movies" && page != "discover") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
                     Column(Modifier.weight(1f).fillMaxWidth()
                         .background(if (page == "series" || page == "movies" || page == "discover") Color(0xFFF3F3F1) else Color.Transparent)
