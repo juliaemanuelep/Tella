@@ -74,7 +74,7 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
                 if (item.optString("type") == "series") {
                     // Use the stored ID only when it is explicitly from TVmaze.
                     // IDs from other catalogs can point to an unrelated TVmaze show.
-                    val showId = if (source == "tvmaze" && catalogId > 0) {
+                    val showId = if (source.equals("tvmaze", ignoreCase = true) && catalogId > 0) {
                         catalogId
                     } else {
                         runCatching { findTvMazeShowId(name) }.getOrNull() ?: 0
