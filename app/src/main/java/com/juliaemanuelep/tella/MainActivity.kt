@@ -52,21 +52,24 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 
-private val Bg = Color(0xFF090C12)
-private val Panel = Color(0xFF111722)
-private val Panel2 = Color(0xFF151E2B)
-private val Line = Color(0xFF263346)
-private val Txt = Color(0xFFF3F6FB)
-private val Muted = Color(0xFF8E9BAD)
-private val Blue = Color(0xFF398BFF)
-private val BlueDark = Color(0xFF16345A)
+private val Bg = Color(0xFFF4F4F4)
+private val Panel = Color(0xFFFFFFFF)
+private val Panel2 = Color(0xFFE3E3E3)
+private val Line = Color(0xFFE4E4E4)
+private val Txt = Color(0xFF111111)
+private val Muted = Color(0xFF8A8A8A)
+private val Blue = Color(0xFFFFD60A)
+private val BlueDark = Color(0xFFE3E3E3)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Mescla as barras do sistema com o cabeçalho e a navegação do TELLA.
-        window.statusBarColor = android.graphics.Color.rgb(12, 18, 28)
-        window.navigationBarColor = android.graphics.Color.rgb(12, 18, 29)
+        window.statusBarColor = android.graphics.Color.rgb(244, 244, 244)
+        window.navigationBarColor = android.graphics.Color.rgb(255, 255, 255)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility =
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
@@ -295,8 +298,8 @@ private fun TellaApp() {
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        background = Bg, surface = Panel, primary = Blue, onPrimary = Color(0xFF071426),
+    MaterialTheme(colorScheme = lightColorScheme(
+        background = Bg, surface = Panel, primary = Blue, onPrimary = Txt,
         onBackground = Txt, onSurface = Txt
     )) {
         Scaffold(
@@ -759,22 +762,21 @@ private fun Header(onSettings: () -> Unit) {
 
 @Composable
 private fun BottomNavigationBar(current: String, compactSeries: Boolean = false, onSelect: (String) -> Unit) {
-    // Keep all main destinations visible, including Movies, on the Series home screen.
     val items = listOf(
-        "series" to ("▤" to "Episodes"),
-        "movies" to ("▣" to "Movies"),
-        "discover" to ("⌕" to "Discover"),
-        "profile" to ("◉" to "Profile")
+        "series" to ("▤" to "Minha lista"),
+        "movies" to ("▣" to "Filmes"),
+        "discover" to ("⌕" to "Descobrir"),
+        "profile" to ("◉" to "Perfil")
     )
-    Row(Modifier.fillMaxWidth().background(Color(0xFF0C121D)).border(0.5.dp, Line)
-        .navigationBarsPadding().height(70.dp),
+    Row(Modifier.fillMaxWidth().background(Color.White).border(0.5.dp, Color(0xFFE4E4E4))
+        .navigationBarsPadding().height(62.dp),
         horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
         items.forEach { (key, pair) ->
             Column(Modifier.weight(1f).fillMaxHeight().clickable { onSelect(key) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(pair.first, color = if (current == key) Color(0xFF75B4FF) else Color(0xFF77869A), fontSize = 20.sp)
-                Spacer(Modifier.height(5.dp))
-                Text(pair.second, color = if (current == key) Color(0xFF75B4FF) else Color(0xFF77869A), fontSize = 11.sp)
+                Text(pair.first, color = if (current == key) Color(0xFF111111) else Color(0xFF8A8A8A), fontSize = 21.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(pair.second, color = if (current == key) Color(0xFF111111) else Color(0xFF8A8A8A), fontSize = 11.sp)
             }
         }
     }
