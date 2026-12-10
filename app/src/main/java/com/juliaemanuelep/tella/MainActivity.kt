@@ -171,7 +171,7 @@ private fun TellaApp() {
         }
     }
     var seriesTab by remember { mutableStateOf("watching") }
-    var movieTab by remember { mutableStateOf("planned") }
+    var movieTab by remember { mutableStateOf("watching") }
     var search by remember { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
@@ -1076,6 +1076,11 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
     onTab: (String) -> Unit, onAdd: () -> Unit,
     onAddCatalog: (CatalogShow, Boolean) -> Unit,
     onSetWatched: (CatalogShow, Boolean) -> Unit) {
+    val pageBg = Color(0xFFF3F3F1)
+    val cardBg = Color.White
+    val ink = Color(0xFF252525)
+    val secondary = Color(0xFF777777)
+    val accent = Color(0xFFE2D65A)
     var selectedMovie by remember { mutableStateOf<CatalogShow?>(null) }
     var similarMovies by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
     var similarLoading by remember { mutableStateOf(false) }
@@ -1098,9 +1103,7 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
                 if (catalogMatch != null && catalogMatch.id > 0) getSimilarCatalog(catalogMatch, tmdbApiKey)
                 else emptyList()
             }
-        } catch (_: Exception) {
-            emptyList()
-        }
+        } catch (_: Exception) { emptyList() }
         similarLoading = false
     }
 
@@ -1137,22 +1140,72 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
             onOpenSimilar = { selectedMovie = it }
         )
     } else {
-        if (showRecentHistory) {
-            val recent = titles.filter { it.type == "movie" && it.lastWatchedAt > 0L }
-                .sortedByDescending { it.lastWatchedAt }.take(6)
-            SectionHeader("ÚLTIMOS ASSISTIDOS", "Filmes", light = true)
-            if (recent.isEmpty()) EmptyState("Os filmes assistidos aparecerão aqui.", light = true)
-            else MovieGrid(recent) { openMovie(it) }
-            HorizontalDivider(color = Line)
+        Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 5.dp, vertical = 5.dp)) {
+            Row(Modifier.fillMaxWidth().height(58.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
+                listOf("watching" to "WATCH LIST", "completed" to "WATCHED").forEach { (key, label) ->
+                    Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 13.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(11.dp))
+                        Box(Modifier.fillMaxWidth().height(3.dp).background(if (tab == key) accent else Color.Transparent))
+                    }
+                }
+            }
+            if (showRecentHistory) {
+                val recent = titles.filter { it.type == "movie" && it.lastWatchedAt > 0L }
+                    .sortedByDescending { it.lastWatchedAt }.take(6)
+                Text("LAST WATCHED", color = secondary, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 18.dp, bottom = 10.dp))
+                if (recent.isEmpty()) {
+                    Text("Seus filmes assistidos aparecerão aqui.", color = secondary, fontSize = 12.sp,
+                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 5.dp))
+                } else MovieLibraryRows(recent, ink, secondary, cardBg, ::openMovie, onSetWatched, tab == "watching")
+            }
+            val movies = titles.filter { it.type == "movie" && it.status == if (tab == "completed") "completed" else "planned" }
+            Text(if (tab == "completed") "WATCHED" else "WATCH NEXT", color = secondary, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 18.dp, bottom = 10.dp))
+            if (movies.isEmpty()) {
+                Text(if (tab == "completed") "Os filmes assistidos aparecerão aqui." else "Seus filmes aparecerão aqui quando forem adicionados pela aba Descobrir.",
+                    color = secondary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 5.dp))
+            } else MovieLibraryRows(movies, ink, secondary, cardBg, ::openMovie, onSetWatched, tab != "completed")
         }
+    }
+}
 
-        PageTitle("Filmes", light = true)
-        val movies = titles.filter { it.type == "movie" && it.status == "planned" }
-        if (movies.isEmpty()) {
-            EmptyState("Seus filmes aparecerão aqui quando forem adicionados pela aba Descobrir.", light = true)
-        } else {
-            MoviePosterOnlyGrid(movies, ::openMovie)
+@Composable
+private fun MovieLibraryRows(
+    items: List<TellaTitle>, ink: Color, secondary: Color, cardBg: Color,
+    onOpen: (TellaTitle) -> Unit, onSetWatched: (CatalogShow, Boolean) -> Unit, showCheck: Boolean
+) {
+    items.forEachIndexed { index, item ->
+        Row(Modifier.fillMaxWidth().height(144.dp).clip(RoundedCornerShape(6.dp)).background(cardBg)
+            .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Poster(item.name, Modifier.width(100.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
+            Column(Modifier.weight(1f).padding(start = 14.dp, end = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text(item.name, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text((if (item.year > 0) item.year.toString() else "Filme") +
+                    if (item.genre.isNotBlank()) " · " + item.genre else "",
+                    color = secondary, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(if (item.status == "completed") "Assistido" else "Na lista",
+                    color = secondary, fontSize = 12.sp)
+            }
+            if (showCheck) {
+                Box(Modifier.size(32.dp).clip(CircleShape).background(Color(0xFF62C900))
+                    .clickable {
+                        onSetWatched(CatalogShow(
+                            id = item.catalogId, name = item.name, year = item.year, genres = item.genre,
+                            posterUrl = item.posterUrl, summary = item.summary, type = "movie",
+                            source = item.catalogSource.ifBlank { "tmdb" }
+                        ), true)
+                    }, contentAlignment = Alignment.Center) {
+                    Text("✓", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
+        if (index != items.lastIndex) Spacer(Modifier.height(10.dp))
     }
 }
 
