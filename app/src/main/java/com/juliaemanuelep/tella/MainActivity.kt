@@ -1565,59 +1565,54 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     val favoriteSeries = series.filter { it.favorite }
     val favoriteMovies = movies.filter { it.favorite }
     var picker by remember { mutableStateOf<String?>(null) }
-    PageTitle("Perfil", "SUA CONTA")
-    Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            Modifier.size(76.dp).clip(CircleShape)
-                .background(Color(0xFF172B49))
-                .border(2.dp, Color(0xFF34547B), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("J", color = Color(0xFFC9DDFF), fontSize = 34.sp, fontWeight = FontWeight.Bold)
-        }
-        Text("Meu perfil", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(top = 9.dp))
-        TextButton(onClick = onEdit) {
-            Text("EDITAR", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+        Box(Modifier.fillMaxWidth().height(130.dp).background(
+            Brush.linearGradient(listOf(Color(0xFF1B2A5A), Color(0xFF6A2A7A), Color(0xFFC0392B), Color(0xFF0A6A6A))
+            )
+        ))
+        Column(Modifier.fillMaxWidth().background(Color.White).padding(bottom = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.padding(top = 0.dp).offset(y = (-46).dp).size(92.dp)
+                .clip(CircleShape).background(Color(0xFFFFD60A))
+                .border(4.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                Text("J", color = Color(0xFF111111), fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Text("Meu perfil", color = Color(0xFF111111), fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.offset(y = (-34).dp))
+            TextButton(onClick = onEdit, modifier = Modifier.offset(y = (-30).dp)) {
+                Text("EDITAR", color = Color(0xFF111111), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel)
-                .border(1.dp, Line, RoundedCornerShape(16.dp))
-                .clickable { onStat("Tempo estimado") }.padding(12.dp)
-        ) {
-            Text("TEMPO ASSISTIDO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                listOf(
-                    watchedMonths.toString().padStart(2, '0') to "Meses",
+    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color.White)
+            .border(1.dp, Color(0xFFE4E4E4), RoundedCornerShape(8.dp))
+            .clickable { onStat("Episódios assistidos") }.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("EPISÓDIOS ASSISTIDOS", color = Color(0xFF8A8A8A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(stats.watchedEpisodes.toString(), color = Color(0xFF111111), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.padding(top = 5.dp))
+            Text("na biblioteca", color = Color(0xFF8A8A8A), fontSize = 11.sp)
+        }
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color.White)
+            .border(1.dp, Color(0xFFE4E4E4), RoundedCornerShape(8.dp))
+            .clickable { onStat("Tempo assistido") }.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("TEMPO GASTO", color = Color(0xFF8A8A8A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf(watchedMonths.toString().padStart(2, '0') to "Meses",
                     watchedDays.toString().padStart(2, '0') to "Dias",
-                    watchedHours.toString().padStart(2, '0') to "Horas"
-                ).forEach { (value, label) ->
+                    watchedHours.toString().padStart(2, '0') to "Horas").forEach { (value, label) ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(value, color = Txt, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        Text(label, color = Muted, fontSize = 9.sp)
+                        Text(value, color = Color(0xFF111111), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(label, color = Color(0xFF8A8A8A), fontSize = 10.sp)
                     }
                 }
             }
         }
-        Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel)
-                .border(1.dp, Line, RoundedCornerShape(16.dp))
-                .clickable { onStat("Episódios assistidos") }.padding(12.dp)
-        ) {
-            Text("EPISÓDIOS ASSISTIDOS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(stats.watchedEpisodes.toString(), color = Txt, fontSize = 27.sp,
-                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
-        }
     }
+    Spacer(Modifier.height(10.dp))
     ProfileTitleRow("Séries", series.size)
     if (series.isEmpty()) EmptyState("Suas séries adicionadas aparecerão aqui.")
     else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
