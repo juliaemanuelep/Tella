@@ -338,7 +338,7 @@ private fun TellaApp() {
                     .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
                     if (page != "statistics" && page != "series") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
                     Column(Modifier.weight(1f).fillMaxWidth()
-                        .background(if (page == "series") Color(0xFFF3F3F1) else Color.Transparent)
+                        .background(if (page == "series" || page == "movies") Color(0xFFF3F3F1) else Color.Transparent)
                         .nestedScroll(historyPullConnection)
                         .verticalScroll(mainScrollState)
                         .padding(horizontal = if (page == "series") 0.dp else 18.dp,
@@ -775,7 +775,7 @@ private fun BottomNavigationBar(current: String, compactSeries: Boolean = false,
 @Composable
 private fun PageTitle(title: String, subtitle: String = "SUA BIBLIOTECA") {
     Text(subtitle, color = Blue, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-    Text(title, color = Txt, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 3.dp, bottom = 14.dp))
+    Text(title, color = if (light) Color(0xFF252525) else Txt, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 3.dp, bottom = 14.dp))
 }
 
 @Composable
@@ -797,7 +797,7 @@ private fun SectionHeader(title: String, count: String = "") {
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.weight(1f))
-        Text(count, color = Muted, fontSize = 11.sp)
+        Text(count, color = if (light) Color(0xFF777777) else Muted, fontSize = 11.sp)
     }
 }
 
@@ -1132,16 +1132,16 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
         if (showRecentHistory) {
             val recent = titles.filter { it.type == "movie" && it.lastWatchedAt > 0L }
                 .sortedByDescending { it.lastWatchedAt }.take(6)
-            SectionHeader("ÚLTIMOS ASSISTIDOS", "Filmes")
-            if (recent.isEmpty()) EmptyState("Os filmes assistidos aparecerão aqui.")
+            SectionHeader("ÚLTIMOS ASSISTIDOS", "Filmes", light = true)
+            if (recent.isEmpty()) EmptyState("Os filmes assistidos aparecerão aqui.", light = true)
             else MovieGrid(recent) { openMovie(it) }
             HorizontalDivider(color = Line)
         }
 
-        PageTitle("Filmes")
+        PageTitle("Filmes", light = true)
         val movies = titles.filter { it.type == "movie" && it.status == "planned" }
         if (movies.isEmpty()) {
-            EmptyState("Seus filmes aparecerão aqui quando forem adicionados pela aba Descobrir.")
+            EmptyState("Seus filmes aparecerão aqui quando forem adicionados pela aba Descobrir.", light = true)
         } else {
             MoviePosterOnlyGrid(movies, ::openMovie)
         }
@@ -1172,10 +1172,10 @@ private fun MovieGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
             row.forEach { item ->
                 Column(Modifier.weight(1f).clickable { onOpen(item) }) {
                     Poster(item.name, Modifier.fillMaxWidth().aspectRatio(2f / 2.8f), item.posterUrl)
-                    Text(item.name, color = Txt, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                    Text(item.name, color = Color(0xFF252525), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                     Text(item.year.toString() + " · " + item.genre + if (item.rating > 0) " · " + "★".repeat(item.rating) else "",
-                        color = Muted, fontSize = 10.sp)
+                        color = Color(0xFF777777), fontSize = 10.sp)
                 }
             }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
