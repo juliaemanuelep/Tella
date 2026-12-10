@@ -64,8 +64,13 @@ private val BlueDark = Color(0xFF16345A)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(9, 12, 18)
+        // Mescla as barras do sistema com o cabeçalho e a navegação do TELLA.
+        window.statusBarColor = android.graphics.Color.rgb(12, 18, 28)
         window.navigationBarColor = android.graphics.Color.rgb(12, 18, 29)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
         val notificationPrefs = getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
         ReleaseNotificationScheduler.schedule(this)
         if (Build.VERSION.SDK_INT >= 33 &&
