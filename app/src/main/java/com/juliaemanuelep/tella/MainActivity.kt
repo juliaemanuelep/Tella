@@ -343,10 +343,10 @@ private fun TellaApp() {
                     )
                 } else {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
-                    .background(if (page == "discover" || page == "series" || page == "movies") Color(0xFFF3F3F1) else Bg)) {
+                    .background(if (page == "discover" || page == "series" || page == "movies") Color(0xFFF4F4F4) else Bg)) {
                     
                     Column(Modifier.weight(1f).fillMaxWidth()
-                        .background(if (page == "series" || page == "movies" || page == "discover") Color(0xFFF3F3F1) else Color.Transparent)
+                        .background(if (page == "series" || page == "movies" || page == "discover") Color(0xFFF4F4F4) else Color.Transparent)
                         .nestedScroll(historyPullConnection)
                         .verticalScroll(mainScrollState)
                         .padding(horizontal = if (page == "series") 0.dp else 18.dp,
@@ -822,7 +822,7 @@ private fun SeriesDetailScreen(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val bg = Color(0xFFF3F3F1)
+    val bg = Color(0xFFF4F4F4)
     val card = Color.White
     val ink = Color(0xFF252525)
     val muted = Color(0xFF777777)
@@ -966,11 +966,11 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
     showRecentHistory: Boolean, onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit,
     onEpisode: (Int, List<TellaEpisode>) -> Unit,
     onRuntimeSync: (Int, List<TellaEpisode>) -> Unit, onAdd: () -> Unit) {
-    val pageBg = Color(0xFFF3F3F1)
+    val pageBg = Color(0xFFF4F4F4)
     val cardBg = Color.White
     val ink = Color(0xFF252525)
     val secondary = Color(0xFF777777)
-    val accent = Color(0xFFE2D65A)
+    val accent = Color(0xFFFFD60A)
     var catalogEpisodes by remember { mutableStateOf<Map<Int, List<TellaEpisode>>>(emptyMap()) }
 
     LaunchedEffect(titles.map { it.id to it.catalogId }) {
@@ -1083,11 +1083,11 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
     onTab: (String) -> Unit, onAdd: () -> Unit,
     onAddCatalog: (CatalogShow, Boolean) -> Unit,
     onSetWatched: (CatalogShow, Boolean) -> Unit) {
-    val pageBg = Color(0xFFF3F3F1)
+    val pageBg = Color(0xFFF4F4F4)
     val cardBg = Color.White
     val ink = Color(0xFF252525)
     val secondary = Color(0xFF777777)
-    val accent = Color(0xFFE2D65A)
+    val accent = Color(0xFFFFD60A)
     var selectedMovie by remember { mutableStateOf<CatalogShow?>(null) }
     var similarMovies by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
     var similarLoading by remember { mutableStateOf(false) }
