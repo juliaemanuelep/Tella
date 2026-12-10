@@ -985,13 +985,13 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                 it.season == item.season && it.number == item.episode
             }
             val release = releaseInfo[item.id]
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(150.dp).background(cardBg)
+            Row(Modifier.fillMaxWidth().height(144.dp).clip(RoundedCornerShape(6.dp)).background(cardBg)
                 .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.name, Modifier.width(104.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
-                Column(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp),
+                Poster(item.name, Modifier.width(100.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
+                Column(Modifier.weight(1f).padding(start = 14.dp, end = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text(item.name, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                    Text(item.name, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.clickable {
@@ -1034,18 +1034,8 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
         }
     }
 
-    Column(Modifier.fillMaxWidth().background(pageBg)) {
-        Row(
-            Modifier.fillMaxWidth().background(cardBg).padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("MINHAS SÉRIES", color = ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                Text(titles.count { it.type == "series" }.toString() + " séries na sua biblioteca",
-                    color = secondary, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
-            }
-        }
-        Row(Modifier.fillMaxWidth().height(54.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 5.dp, vertical = 5.dp)) {
+        Row(Modifier.fillMaxWidth().height(58.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
             listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING").forEach { (key, label) ->
                 Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 13.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
