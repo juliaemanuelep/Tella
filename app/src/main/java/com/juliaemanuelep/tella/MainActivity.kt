@@ -341,7 +341,7 @@ private fun TellaApp() {
                 } else {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
-                    if (page != "statistics" && page != "series") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
+                    if (page != "statistics" && page != "series" && page != "movies") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
                     Column(Modifier.weight(1f).fillMaxWidth()
                         .background(if (page == "series" || page == "movies") Color(0xFFF3F3F1) else Color.Transparent)
                         .nestedScroll(historyPullConnection)
