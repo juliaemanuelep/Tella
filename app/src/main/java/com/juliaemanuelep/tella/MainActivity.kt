@@ -762,13 +762,14 @@ private fun BottomNavigationBar(current: String, compactSeries: Boolean = false,
         "profile" to ("◉" to "Profile")
     )
     Row(Modifier.fillMaxWidth().background(Color(0xFF0C121D)).border(0.5.dp, Line)
-        .navigationBarsPadding().height(62.dp),
+        .navigationBarsPadding().height(70.dp),
         horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
         items.forEach { (key, pair) ->
             Column(Modifier.weight(1f).fillMaxHeight().clickable { onSelect(key) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(pair.first, color = if (current == key) Color(0xFF75B4FF) else Color(0xFF77869A), fontSize = 19.sp)
-                Text(pair.second, color = if (current == key) Color(0xFF75B4FF) else Color(0xFF77869A), fontSize = 10.sp)
+                Text(pair.first, color = if (current == key) Color(0xFF75B4FF) else Color(0xFF77869A), fontSize = 20.sp)
+                Spacer(Modifier.height(5.dp))
+                Text(pair.second, color = if (current == key) Color(0xFF75B4FF) else Color(0xFF77869A), fontSize = 11.sp)
             }
         }
     }
