@@ -72,7 +72,13 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
                 val source = item.optString("catalogSource")
                 val localTitleId = item.optInt("id")
                 if (item.optString("type") == "series") {
-                    val showId = if (catalogId > 0) catalogId else runCatching { findTvMazeShowId(name) }.getOrNull() ?: 0
+                    // Use the stored ID only when it is explicitly from TVmaze.
+                    // IDs from other catalogs can point to an unrelated TVmaze show.
+                    val showId = if (source == "tvmaze" && catalogId > 0) {
+                        catalogId
+                    } else {
+                        runCatching { findTvMazeShowId(name) }.getOrNull() ?: 0
+                    }
                     if (showId > 0) {
                         val next = checkSeries(name, showId, today)
                         if (next != null) releaseInfo.put(localTitleId.toString(), next)
