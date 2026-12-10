@@ -344,7 +344,7 @@ private fun TellaApp() {
                 } else {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
                     .background(if (page == "discover" || page == "series" || page == "movies") Color(0xFFF3F3F1) else Bg)) {
-                    if (page != "statistics" && page != "series" && page != "movies" && page != "discover") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
+                    
                     Column(Modifier.weight(1f).fillMaxWidth()
                         .background(if (page == "series" || page == "movies" || page == "discover") Color(0xFFF3F3F1) else Color.Transparent)
                         .nestedScroll(historyPullConnection)
@@ -1044,14 +1044,19 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
         }
     }
 
-    Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 5.dp, vertical = 5.dp)) {
-        Row(Modifier.fillMaxWidth().height(58.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
-            listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING").forEach { (key, label) ->
-                Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 13.dp),
+    Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 14.dp, vertical = 0.dp)) {
+        Row(Modifier.fillMaxWidth().height(46.dp).background(cardBg).padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("☰", color = ink, fontSize = 21.sp, modifier = Modifier.padding(start = 2.dp, end = 12.dp))
+            Text("Minha lista", color = ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Row(Modifier.fillMaxWidth().height(48.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
+            listOf("watching" to "PARA ASSISTIR", "upcoming" to "EM BREVE").forEach { (key, label) ->
+                Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(11.dp))
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (tab == key) accent else Color.Transparent))
+                    Text(label, color = if (tab == key) ink else secondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(9.dp))
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (tab == key) ink else Color.Transparent))
                 }
             }
         }
