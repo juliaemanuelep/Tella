@@ -776,8 +776,8 @@ private fun BottomNavigationBar(current: String, compactSeries: Boolean = false,
 }
 
 @Composable
-private fun PageTitle(title: String, subtitle: String = "SUA BIBLIOTECA") {
-    Text(subtitle, color = Blue, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+private fun PageTitle(title: String, subtitle: String = "SUA BIBLIOTECA", light: Boolean = false) {
+    Text(subtitle, color = if (light) Color(0xFF777777) else Blue, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
     Text(title, color = if (light) Color(0xFF252525) else Txt, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 3.dp, bottom = 14.dp))
 }
 
@@ -796,9 +796,9 @@ private fun TabRowTella(labels: List<Pair<String, String>>, selected: String, on
 }
 
 @Composable
-private fun SectionHeader(title: String, count: String = "") {
+private fun SectionHeader(title: String, count: String = "", light: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text(title, color = if (light) Color(0xFF252525) else Txt, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.weight(1f))
         Text(count, color = if (light) Color(0xFF777777) else Muted, fontSize = 11.sp)
     }
@@ -1751,9 +1751,9 @@ private fun Poster(name: String, modifier: Modifier = Modifier, posterUrl: Strin
 }
 
 @Composable
-private fun EmptyState(message: String) {
+private fun EmptyState(message: String, light: Boolean = false) {
     Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-        Text(message, color = Muted, fontSize = 12.sp)
+        Text(message, color = if (light) Color(0xFF777777) else Muted, fontSize = 12.sp)
     }
 }
 
