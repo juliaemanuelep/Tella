@@ -844,7 +844,7 @@ private fun SeriesDetailScreen(
         if (episodes.isNotEmpty() && item.watched > 0) onRuntimeSync(episodes)
     }
 
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(bg).padding(bottom = 12.dp)) {
+    Column(Modifier.fillMaxWidth().background(bg).padding(bottom = 12.dp)) {
         Box(Modifier.fillMaxWidth().height(230.dp).background(Color.DarkGray)) {
             if (item.posterUrl.isNotBlank()) AsyncImage(model = item.posterUrl, contentDescription = "Capa de " + item.name,
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
