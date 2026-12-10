@@ -1334,67 +1334,93 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
             onOpenSimilar = { selectedCatalog = it }
         )
     } else {
-        PageTitle("Descobrir", "EXPLORE", light = true)
-        OutlinedTextField(
-            value = search, onValueChange = onSearch, modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(if (catalogType == "series") "Buscar séries..." else "Buscar filmes...", color = Color(0xFF777777)) },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color(0xFF252525), unfocusedTextColor = Color(0xFF252525),
-                focusedBorderColor = Color(0xFFB8B8B8), unfocusedBorderColor = Color(0xFFB8B8B8),
-                cursorColor = Color(0xFF252525), focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White
+        Column(Modifier.fillMaxWidth().background(Color(0xFFF4F4F4))) {
+            OutlinedTextField(
+                value = search, onValueChange = onSearch, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                placeholder = { Text("Buscar séries e filmes", color = Color(0xFF8A8A8A)) },
+                leadingIcon = { Text("⌕", color = Color(0xFF777777), fontSize = 22.sp) },
+                singleLine = true, shape = RoundedCornerShape(10.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color(0xFF111111), unfocusedTextColor = Color(0xFF111111),
+                    focusedBorderColor = Color(0xFFE4E4E4), unfocusedBorderColor = Color(0xFFE4E4E4),
+                    cursorColor = Color(0xFF111111), focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White
+                )
             )
-        )
-        val chipColors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Color(0xFFE2D65A), selectedLabelColor = Color(0xFF252525),
-            containerColor = Color.Transparent, labelColor = Color(0xFF555555)
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
-            FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") }, colors = chipColors)
-            FilterChip(selected = catalogType == "movie", onClick = { catalogType = "movie"; results = emptyList(); error = "" }, label = { Text("Filmes") }, colors = chipColors)
-        }
-        if (catalogType == "series") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
-                FilterChip(selected = seriesFilter == "all", onClick = { seriesFilter = "all" }, label = { Text("Todas") }, colors = chipColors)
-                FilterChip(selected = seriesFilter == "anime", onClick = { seriesFilter = "anime" }, label = { Text("Animes") }, colors = chipColors)
-                FilterChip(selected = seriesFilter == "reality", onClick = { seriesFilter = "reality" }, label = { Text("Reality shows") }, colors = chipColors)
+            val chipColors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = Color(0xFFFFD60A), selectedLabelColor = Color(0xFF111111),
+                containerColor = Color.White, labelColor = Color(0xFF555555)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 14.dp)) {
+                FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") }, colors = chipColors)
+                FilterChip(selected = catalogType == "movie", onClick = { catalogType = "movie"; results = emptyList(); error = "" }, label = { Text("Filmes") }, colors = chipColors)
             }
-        }
-        if (search.trim().length >= 2) {
-            SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes", light = true)
-            if (loading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
-            else if (error.isNotBlank()) Text(error, color = Color(0xFFB3261E), fontSize = 12.sp)
-            else {
-                val visibleResults = if (catalogType == "series") results.filter { show ->
-                    when (seriesFilter) {
-                        "anime" -> show.genres.contains("Anime", ignoreCase = true)
-                        "reality" -> show.format.equals("Reality", ignoreCase = true)
-                        else -> true
-                    }
-                } else results
-                if (visibleResults.isEmpty()) EmptyState("Nenhum título encontrado para esse filtro.", light = true)
-                else CatalogPosterGrid(visibleResults, light = true) { selectedCatalog = it }
+            if (catalogType == "series") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 14.dp).horizontalScroll(rememberScrollState())) {
+                    FilterChip(selected = seriesFilter == "all", onClick = { seriesFilter = "all" }, label = { Text("Todas") }, colors = chipColors)
+                    FilterChip(selected = seriesFilter == "anime", onClick = { seriesFilter = "anime" }, label = { Text("Animes") }, colors = chipColors)
+                    FilterChip(selected = seriesFilter == "reality", onClick = { seriesFilter = "reality" }, label = { Text("Reality shows") }, colors = chipColors)
+                }
             }
-        } else {
-            SectionHeader("SUGESTÕES PARA VOCÊ", if (catalogType == "series") "Séries populares do catálogo" else "Filmes populares do TMDB", light = true)
-            if (suggestionsLoading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
-            else if (suggestionError.isNotBlank()) Text(suggestionError, color = Color(0xFF777777), fontSize = 12.sp)
-            else {
-                val visibleSuggestions = if (catalogType == "series") suggestions.filter { show ->
+            if (search.trim().length >= 2) {
+                Text("RESULTADOS", color = Color(0xFF111111), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 14.dp, top = 18.dp, bottom = 10.dp))
+                if (loading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color(0xFFFFD60A)) }
+                else if (error.isNotBlank()) Text(error, color = Color(0xFFB3261E), fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+                else {
+                    val visibleResults = if (catalogType == "series") results.filter { show ->
+                        when (seriesFilter) {
+                            "anime" -> show.genres.contains("Anime", ignoreCase = true)
+                            "reality" -> show.format.equals("Reality", ignoreCase = true)
+                            else -> true
+                        }
+                    } else results
+                    if (visibleResults.isEmpty()) EmptyState("Nenhum título encontrado para esse filtro.", light = true)
+                    else CatalogPosterGrid(visibleResults, light = true) { selectedCatalog = it }
+                }
+            } else {
+                val visible = if (catalogType == "series") suggestions.filter { show ->
                     when (seriesFilter) {
                         "anime" -> show.genres.contains("Anime", ignoreCase = true)
                         "reality" -> show.format.equals("Reality", ignoreCase = true)
                         else -> true
                     }
                 } else suggestions
-                if (visibleSuggestions.isEmpty()) EmptyState("Nenhuma sugestão disponível para esse filtro.", light = true)
-                else CatalogPosterGrid(visibleSuggestions) { selectedCatalog = it }
+                if (suggestionsLoading) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color(0xFFFFD60A)) }
+                else if (suggestionError.isNotBlank()) Text(suggestionError, color = Color(0xFF777777), fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+                else if (visible.isEmpty()) EmptyState("Nenhuma sugestão disponível para esse filtro.", light = true)
+                else if (catalogType == "series") {
+                    DiscoverPosterRow("Séries para você", visible.take(6), { selectedCatalog = it }, { onAddCatalog(it, false) })
+                    DiscoverPosterRow("Séries em alta", visible.drop(6).ifEmpty { visible.take(6) }, { selectedCatalog = it }, { onAddCatalog(it, false) })
+                } else {
+                    DiscoverPosterRow("Filmes para você", visible.take(12), { selectedCatalog = it }, { onAddCatalog(it, false) })
+                }
             }
         }
     }
 }
 
+
+@Composable
+private fun DiscoverPosterRow(title: String, items: List<CatalogShow>, onOpen: (CatalogShow) -> Unit, onAdd: (CatalogShow) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp)) {
+        Text(title, color = Color(0xFF111111), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items.forEach { show ->
+                Column(Modifier.width(112.dp)) {
+                    Box(Modifier.fillMaxWidth().height(168.dp)) {
+                        Poster(show.name, Modifier.fillMaxSize().clickable { onOpen(show) }, show.posterUrl, squareCorners = true)
+                        Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(30.dp).clip(CircleShape).background(Color(0xFFFFD60A)).clickable { onAdd(show) }, contentAlignment = Alignment.Center) {
+                            Text("+", color = Color(0xFF111111), fontSize = 23.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                    Text(show.name, color = Color(0xFF111111), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+    }
+}
 @Composable
 private fun CatalogPosterGrid(items: List<CatalogShow>, light: Boolean = false, onOpen: (CatalogShow) -> Unit) {
     items.chunked(3).forEach { rowItems ->
