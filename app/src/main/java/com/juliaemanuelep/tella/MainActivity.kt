@@ -340,10 +340,10 @@ private fun TellaApp() {
                     )
                 } else {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
-                    if (page != "statistics" && page != "series" && page != "movies") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
+                    .background(if (page == "discover" || page == "series" || page == "movies") Color(0xFFF3F3F1) else Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))) {
+                    if (page != "statistics" && page != "series" && page != "movies" && page != "discover") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
                     Column(Modifier.weight(1f).fillMaxWidth()
-                        .background(if (page == "series" || page == "movies") Color(0xFFF3F3F1) else Color.Transparent)
+                        .background(if (page == "series" || page == "movies" || page == "discover") Color(0xFFF3F3F1) else Color.Transparent)
                         .nestedScroll(historyPullConnection)
                         .verticalScroll(mainScrollState)
                         .padding(horizontal = if (page == "series") 0.dp else 18.dp,
@@ -1327,23 +1327,37 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
             onOpenSimilar = { selectedCatalog = it }
         )
     } else {
-        PageTitle("Descobrir", "EXPLORE")
-        OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth(), placeholder = { Text(if (catalogType == "series") "Buscar séries..." else "Buscar filmes...") }, singleLine = true)
+        PageTitle("Descobrir", "EXPLORE", light = true)
+        OutlinedTextField(
+            value = search, onValueChange = onSearch, modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(if (catalogType == "series") "Buscar séries..." else "Buscar filmes...", color = Color(0xFF777777)) },
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color(0xFF252525), unfocusedTextColor = Color(0xFF252525),
+                focusedBorderColor = Color(0xFFB8B8B8), unfocusedBorderColor = Color(0xFFB8B8B8),
+                cursorColor = Color(0xFF252525), focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White
+            )
+        )
+        val chipColors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = Color(0xFFE2D65A), selectedLabelColor = Color(0xFF252525),
+            containerColor = Color.Transparent, labelColor = Color(0xFF555555)
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
-            FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") })
-            FilterChip(selected = catalogType == "movie", onClick = { catalogType = "movie"; results = emptyList(); error = "" }, label = { Text("Filmes") })
+            FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") }, colors = chipColors)
+            FilterChip(selected = catalogType == "movie", onClick = { catalogType = "movie"; results = emptyList(); error = "" }, label = { Text("Filmes") }, colors = chipColors)
         }
         if (catalogType == "series") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
-                FilterChip(selected = seriesFilter == "all", onClick = { seriesFilter = "all" }, label = { Text("Todas") })
-                FilterChip(selected = seriesFilter == "anime", onClick = { seriesFilter = "anime" }, label = { Text("Animes") })
-                FilterChip(selected = seriesFilter == "reality", onClick = { seriesFilter = "reality" }, label = { Text("Reality shows") })
+                FilterChip(selected = seriesFilter == "all", onClick = { seriesFilter = "all" }, label = { Text("Todas") }, colors = chipColors)
+                FilterChip(selected = seriesFilter == "anime", onClick = { seriesFilter = "anime" }, label = { Text("Animes") }, colors = chipColors)
+                FilterChip(selected = seriesFilter == "reality", onClick = { seriesFilter = "reality" }, label = { Text("Reality shows") }, colors = chipColors)
             }
         }
         if (search.trim().length >= 2) {
-            SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes")
+            SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes", light = true)
             if (loading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
-            else if (error.isNotBlank()) Text(error, color = Color(0xFFFF9B9B), fontSize = 12.sp)
+            else if (error.isNotBlank()) Text(error, color = Color(0xFFB3261E), fontSize = 12.sp)
             else {
                 val visibleResults = if (catalogType == "series") results.filter { show ->
                     when (seriesFilter) {
@@ -1352,13 +1366,13 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
                         else -> true
                     }
                 } else results
-                if (visibleResults.isEmpty()) EmptyState("Nenhum título encontrado para esse filtro.")
-                else CatalogPosterGrid(visibleResults) { selectedCatalog = it }
+                if (visibleResults.isEmpty()) EmptyState("Nenhum título encontrado para esse filtro.", light = true)
+                else CatalogPosterGrid(visibleResults, light = true) { selectedCatalog = it }
             }
         } else {
-            SectionHeader("SUGESTÕES PARA VOCÊ", if (catalogType == "series") "Séries populares do catálogo" else "Filmes populares do TMDB")
+            SectionHeader("SUGESTÕES PARA VOCÊ", if (catalogType == "series") "Séries populares do catálogo" else "Filmes populares do TMDB", light = true)
             if (suggestionsLoading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
-            else if (suggestionError.isNotBlank()) Text(suggestionError, color = Muted, fontSize = 12.sp)
+            else if (suggestionError.isNotBlank()) Text(suggestionError, color = Color(0xFF777777), fontSize = 12.sp)
             else {
                 val visibleSuggestions = if (catalogType == "series") suggestions.filter { show ->
                     when (seriesFilter) {
@@ -1367,7 +1381,7 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
                         else -> true
                     }
                 } else suggestions
-                if (visibleSuggestions.isEmpty()) EmptyState("Nenhuma sugestão disponível para esse filtro.")
+                if (visibleSuggestions.isEmpty()) EmptyState("Nenhuma sugestão disponível para esse filtro.", light = true)
                 else CatalogPosterGrid(visibleSuggestions) { selectedCatalog = it }
             }
         }
@@ -1379,13 +1393,13 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
 }
 
 @Composable
-private fun CatalogPosterGrid(items: List<CatalogShow>, onOpen: (CatalogShow) -> Unit) {
+private fun CatalogPosterGrid(items: List<CatalogShow>, light: Boolean = false, onOpen: (CatalogShow) -> Unit) {
     items.chunked(3).forEach { rowItems ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             rowItems.forEach { show ->
                 Column(Modifier.weight(1f).clickable { onOpen(show) }) {
                     Poster(show.name, Modifier.fillMaxWidth().aspectRatio(0.68f), show.posterUrl)
-                    Text(show.name, color = Txt, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
+                    Text(show.name, color = if (light) Color(0xFF252525) else Txt, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
                 }
             }
             repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
