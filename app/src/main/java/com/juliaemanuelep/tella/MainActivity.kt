@@ -1016,7 +1016,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                 }
                 if (showCheck) {
                     Box(
-                        Modifier.size(42.dp).clip(CircleShape)
+                        Modifier.size(32.dp).clip(CircleShape)
                             .background(Color(0xFF62C900))
                             .clickable {
                                 if (planned) {
@@ -1026,7 +1026,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("✓", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text("✓", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
