@@ -826,7 +826,7 @@ private fun SeriesDetailScreen(
     val card = Color.White
     val ink = Color(0xFF252525)
     val muted = Color(0xFF777777)
-    val accent = Color(0xFFE2D65A)
+    val accent = Color(0xFFFFD60A)
     var episodes by remember(item.id, item.catalogId) { mutableStateOf<List<TellaEpisode>>(emptyList()) }
     var loading by remember(item.id, item.catalogId) { mutableStateOf(false) }
     var loadError by remember(item.id, item.catalogId) { mutableStateOf("") }
@@ -932,7 +932,7 @@ private fun SeriesDetailScreen(
                                 Poster(item.name, Modifier.size(width = 68.dp, height = 58.dp), item.posterUrl)
                                 Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                                     Text("S%02d | E%02d".format(episode.season, episode.number),
-                                        color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                        color = ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                                     Text(episode.name, color = muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     if (episode.airDate.isNotBlank()) Text(episode.airDate, color = muted, fontSize = 9.sp)
                                 }
@@ -995,14 +995,14 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                 it.season == item.season && it.number == item.episode
             }
             val release = releaseInfo[item.id]
-            Row(Modifier.fillMaxWidth().height(144.dp).clip(RoundedCornerShape(6.dp)).background(cardBg)
-                .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 9.dp),
+            Row(Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(10.dp)).background(cardBg)
+                .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.name, Modifier.width(100.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
-                Column(Modifier.weight(1f).padding(start = 14.dp, end = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text(item.name, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Poster(item.name, Modifier.width(46.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
+                Column(Modifier.weight(1f).padding(start = 10.dp, end = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(item.name, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.clickable {
                             if (planned) {
@@ -1026,8 +1026,8 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                 }
                 if (showCheck) {
                     Box(
-                        Modifier.size(32.dp).clip(CircleShape)
-                            .background(Color(0xFF62C900))
+                        Modifier.size(38.dp).clip(CircleShape)
+                            .background(Color(0xFFE3E3E3))
                             .clickable {
                                 if (planned) {
                                     val position = titles.indexOfFirst { it.id == item.id }
@@ -1036,7 +1036,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("✓", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("✓", color = Color(0xFF8A8A8A), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1147,9 +1147,9 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
             onOpenSimilar = { selectedMovie = it }
         )
     } else {
-        Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 5.dp, vertical = 5.dp)) {
-            Row(Modifier.fillMaxWidth().height(58.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
-                listOf("watching" to "WATCH LIST", "completed" to "WATCHED").forEach { (key, label) ->
+        Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 14.dp, vertical = 0.dp)) {
+            Row(Modifier.fillMaxWidth().height(46.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
+                listOf("watching" to "PARA ASSISTIR", "completed" to "LANÇAMENTOS").forEach { (key, label) ->
                     Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 13.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -1185,10 +1185,10 @@ private fun MovieLibraryRows(
     onOpen: (TellaTitle) -> Unit, onSetWatched: (CatalogShow, Boolean) -> Unit, showCheck: Boolean
 ) {
     items.forEachIndexed { index, item ->
-        Row(Modifier.fillMaxWidth().height(144.dp).clip(RoundedCornerShape(6.dp)).background(cardBg)
-            .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 9.dp),
+        Row(Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp)).background(cardBg)
+            .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Poster(item.name, Modifier.width(100.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
+            Poster(item.name, Modifier.width(66.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
             Column(Modifier.weight(1f).padding(start = 14.dp, end = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text(item.name, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
