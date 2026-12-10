@@ -1385,10 +1385,6 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
                 else CatalogPosterGrid(visibleSuggestions) { selectedCatalog = it }
             }
         }
-        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color(0xFF071426))) {
-            Text("+ Adicionar título", fontWeight = FontWeight.Bold)
-        }
     }
 }
 
