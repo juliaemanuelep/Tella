@@ -1973,105 +1973,127 @@ private fun SettingsScreen(
     onSync: () -> Unit
 ) {
     Column(
-        Modifier.fillMaxSize().widthIn(max = 520.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xFF0C121C), Bg)))
+        Modifier.fillMaxSize().widthIn(max = 520.dp).background(Bg)
     ) {
         Row(
             Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("‹", color = Blue, fontSize = 34.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 18.dp))
+            Text("‹", color = Blue, fontSize = 34.sp,
+                modifier = Modifier.clickable(onClick = onBack).padding(end = 18.dp))
             Text("Configurações", color = Txt, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Panel2)
-                    .border(1.dp, Line, RoundedCornerShape(22.dp)).clickable {
-                        if (!isSignedIn) onSignIn()
-                    }.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(58.dp).clip(CircleShape).border(2.dp, Blue, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("●", color = Blue, fontSize = 29.sp)
+            SettingsSectionTitle("CONTA")
+            SettingsCard {
+                Row(
+                    Modifier.fillMaxWidth().clickable { if (!isSignedIn) onSignIn() }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(BlueDark),
+                        contentAlignment = Alignment.Center) {
+                        Text("J", color = Color(0xFFD9E8FF), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(if (isSignedIn) accountName else "Conta pessoal", color = Txt,
+                            fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (isSignedIn) accountEmail.ifBlank { "Conta conectada" } else "Conecte sua conta para sincronizar",
+                            color = Muted, fontSize = 11.sp)
+                    }
+                    Text(if (isSignedIn) "Conectada" else "Conectar", color = Blue, fontSize = 11.sp)
                 }
-                Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(if (isSignedIn) accountName else "Minha conta", color = Txt, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(if (isSignedIn) accountEmail.ifBlank { syncStatus } else "Gerencie seus dados e preferências", color = Muted, fontSize = 12.sp)
+                HorizontalDivider(color = Line)
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onSync).padding(vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("⟳", color = Blue, fontSize = 22.sp, modifier = Modifier.width(38.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Sincronização", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(syncStatus, color = Muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text("›", color = Muted, fontSize = 24.sp)
                 }
-                Text("›", color = Txt, fontSize = 30.sp)
+                if (isSignedIn) {
+                    HorizontalDivider(color = Line)
+                    TextButton(onClick = onSignOut) { Text("Desconectar conta Google", color = Muted) }
+                }
             }
+
             SettingsSectionTitle("APARÊNCIA")
             SettingsCard {
-                SettingsEntry("✦", "Tema", "Tema escuro ativo", "Escuro")
+                SettingsEntry("✦", "Tema", "Aparência atual do aplicativo", "Escuro")
             }
+
             SettingsSectionTitle("NOTIFICAÇÕES")
             SettingsCard {
                 SettingsEntry("♧", "Novos episódios", "Avisos automáticos sobre episódios e retornos", "Ativo")
-                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 48.dp))
-                SettingsEntry("▣", "Lançamentos", "Informações de estreias e novos títulos", "Automático")
+                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 42.dp))
+                SettingsEntry("▣", "Lançamentos", "Informações sobre estreias e novos episódios", "Automático")
             }
-            SettingsSectionTitle("DADOS E PRIVACIDADE")
+
+            SettingsSectionTitle("BIBLIOTECA E BACKUP")
             SettingsCard {
                 Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onExport).padding(vertical = 10.dp),
+                    Modifier.fillMaxWidth().clickable(onClick = onExport).padding(vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("⇧", color = Blue, fontSize = 25.sp, modifier = Modifier.width(42.dp))
+                    Text("⇧", color = Blue, fontSize = 22.sp, modifier = Modifier.width(38.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Backup da biblioteca", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Salvar uma cópia dos seus dados", color = Muted, fontSize = 12.sp)
+                        Text("Exportar backup", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Salvar uma cópia da sua biblioteca", color = Muted, fontSize = 11.sp)
                     }
-                    Text("›", color = Txt, fontSize = 27.sp)
-                }
-                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 48.dp))
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onSync).padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("⟳", color = Blue, fontSize = 25.sp, modifier = Modifier.width(42.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Sincronização", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(syncStatus, color = Muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    Text("›", color = Txt, fontSize = 27.sp)
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onExport, modifier = Modifier.weight(1f)) { Text("Exportar backup", color = Blue, fontSize = 11.sp) }
-                    OutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) { Text("Restaurar backup", color = Blue, fontSize = 11.sp) }
-                }
-            }
-            SettingsSectionTitle("APLICATIVO")
-            SettingsCard {
-                SettingsEntry("ⓘ", "Sobre o TELLA", "Aplicativo pessoal para séries e filmes")
-                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 48.dp))
-                SettingsEntry("▯", "Versão", "TELLA v${BuildConfig.VERSION_NAME}")
-                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 48.dp))
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text("Catálogo de filmes", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Chave da API TMDB", color = Muted, fontSize = 12.sp)
-                    OutlinedTextField(
-                        value = apiKey, onValueChange = onApiKeyChange, modifier = Modifier.fillMaxWidth(),
-                        singleLine = true, placeholder = { Text("Cole sua chave TMDB") }
-                    )
-                    TextButton(onClick = onSaveApiKey) { Text("Salvar configuração", color = Blue) }
+                    Text("›", color = Muted, fontSize = 24.sp)
                 }
                 HorizontalDivider(color = Line)
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text("Atualizações", color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Verifique se existe uma nova versão do TELLA", color = Muted, fontSize = 12.sp)
-                    TellaUpdateCheck()
-                }
-                if (isSignedIn) {
-                    TextButton(onClick = onSignOut) { Text("Sair da conta Google", color = Muted) }
-                } else {
-                    TextButton(onClick = onSignIn) { Text("Conectar conta Google", color = Blue) }
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onImport).padding(vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("⇩", color = Blue, fontSize = 22.sp, modifier = Modifier.width(38.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Restaurar backup", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Importar uma cópia salva anteriormente", color = Muted, fontSize = 11.sp)
+                    }
+                    Text("›", color = Muted, fontSize = 24.sp)
                 }
             }
-            Spacer(Modifier.height(12.dp))
+
+            SettingsSectionTitle("CATÁLOGOS")
+            SettingsCard {
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Text("Filmes · TMDB", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Chave da API para pesquisar filmes e carregar sugestões", color = Muted, fontSize = 11.sp)
+                    OutlinedTextField(
+                        value = apiKey, onValueChange = onApiKeyChange,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        singleLine = true, placeholder = { Text("Cole sua chave TMDB") },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Txt, unfocusedTextColor = Txt,
+                            focusedBorderColor = Blue, unfocusedBorderColor = Line,
+                            cursorColor = Blue, focusedContainerColor = Panel,
+                            unfocusedContainerColor = Panel
+                        )
+                    )
+                    TextButton(onClick = onSaveApiKey) { Text("Salvar chave", color = Blue) }
+                }
+            }
+
+            SettingsSectionTitle("SOBRE O TELLA")
+            SettingsCard {
+                SettingsEntry("ⓘ", "Versão", "TELLA v${BuildConfig.VERSION_NAME}")
+                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 42.dp))
+                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                    Text("Atualizações", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Verifique se existe uma nova versão do aplicativo", color = Muted, fontSize = 11.sp)
+                    TellaUpdateCheck()
+                }
+            }
+            Spacer(Modifier.height(18.dp))
         }
     }
 }
