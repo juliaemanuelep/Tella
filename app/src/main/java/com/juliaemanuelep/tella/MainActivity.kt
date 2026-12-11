@@ -1638,18 +1638,9 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
                 Box(Modifier.fillMaxWidth().height(158.dp).clip(RoundedCornerShape(12.dp))
                     .background(Panel).border(1.dp, Line, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center) {
-                    if (entries.isNotEmpty()) {
-                        Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            entries.take(3).forEach { entry ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Poster(entry.name, Modifier.size(width = 34.dp, height = 45.dp), entry.posterUrl)
-                                    Text(entry.name, color = Txt, fontSize = 9.sp, maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp).weight(1f))
-                                }
-                                Spacer(Modifier.height(4.dp))
-                            }
-                        }
+                    val cover = entries.firstOrNull()
+                    if (cover != null) {
+                        Poster(cover.name, Modifier.fillMaxSize(), cover.posterUrl)
                     } else {
                         Text("☷", color = Blue, fontSize = 34.sp)
                     }
