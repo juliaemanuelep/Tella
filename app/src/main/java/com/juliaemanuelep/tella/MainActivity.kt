@@ -1003,61 +1003,19 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
     fun section(label: String, items: List<TellaTitle>, planned: Boolean = false, showCheck: Boolean = true) {
         Text(label, color = secondary, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 18.dp, bottom = 10.dp))
-        if (items.isEmpty()) {
-            Text(if (planned) "Suas séries para começar aparecerão aqui." else "Nenhuma série nesta seção.",
-                color = secondary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 5.dp))
-        } else items.forEachIndexed { index, item ->
-            val currentEpisode = catalogEpisodes[item.id].orEmpty().firstOrNull {
-                it.season == item.season && it.number == item.episode
-            }
-            val release = releaseInfo[item.id]
-            Row(Modifier.fillMaxWidth().height(144.dp).clip(RoundedCornerShape(6.dp)).background(cardBg)
-                .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.name, Modifier.width(100.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
-                Column(Modifier.weight(1f).padding(start = 14.dp, end = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text(item.name, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable {
-                            if (planned) {
-                                val position = titles.indexOfFirst { it.id == item.id }
-                                if (position >= 0) titles[position] = titles[position].copy(status = "watching")
-                            } else advance(item)
-                        }) {
-                        Text("S%02d | E%02d".format(item.season.coerceAtLeast(1), item.episode.coerceAtLeast(1)),
-                            color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        if (release != null) {
-                            Spacer(Modifier.width(7.dp))
-                            Box(Modifier.background(BlueDark, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                Text("ESTREIA", color = Blue, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
-                            }
-                        }
-                    }
-                    Text(currentEpisode?.name?.takeIf { it.isNotBlank() }
-                        ?: release?.episodeName?.takeIf { it.isNotBlank() }
-                        ?: if (item.status == "planned") "Ainda não começou" else "Episódio atual",
-                        color = secondary, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                if (showCheck) {
-                    Box(
-                        Modifier.size(28.dp).clip(RoundedCornerShape(9.dp))
-                            .background(BlueDark)
-                            .border(1.dp, Blue, RoundedCornerShape(9.dp))
-                            .clickable {
-                                if (planned) {
-                                    val position = titles.indexOfFirst { it.id == item.id }
-                                    if (position >= 0) titles[position] = titles[position].copy(status = "watching")
-                                } else advance(item)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("✓", color = Blue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        } else items.chunked(3).forEach { rowItems ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                rowItems.forEach { item ->
+                    Column(Modifier.weight(1f).clickable { onOpen(item) }) {
+                        Poster(item.name, Modifier.fillMaxWidth().aspectRatio(2f / 2.8f), item.posterUrl)
+                        Text(item.name, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 7.dp, bottom = 2.dp))
                     }
                 }
+                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
-            if (index != items.lastIndex) Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(15.dp))
         }
     }
 
