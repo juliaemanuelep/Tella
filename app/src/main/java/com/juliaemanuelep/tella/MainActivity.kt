@@ -887,7 +887,6 @@ private fun SeriesDetailScreen(
                 Text(item.watched.toString() + " episódios assistidos · " + item.pending + " pendentes",
                     color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text("Editar série") }
                     OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text("Excluir") }
                 }
                 if (item.status == "watching") TextButton(onClick = { onStatusChange("paused") }) { Text("Pausar acompanhamento") }
@@ -957,7 +956,6 @@ private fun SeriesDetailScreen(
                     TextButton(onClick = { onAdvance(episodes) }) { Text("Marcar próximo episódio como assistido") }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = onEdit) { Text("Editar série", color = ink) }
                     TextButton(onClick = onDelete) { Text("Excluir", color = Color(0xFFFF7777)) }
                 }
             }
