@@ -148,13 +148,14 @@ internal fun calculateLibraryStats(titles: List<TellaTitle>): TellaLibraryStats 
 internal fun isTitleAlreadyInLibrary(existingTitles: List<TellaTitle>, candidate: TellaTitle): Boolean {
     fun normalize(name: String) = name.trim().lowercase().replace(Regex("\\s+"), " ")
     return existingTitles.any { existing ->
-        if (existing.type != candidate.type) {
-            false
-        } else if (candidate.catalogId > 0 && existing.catalogId == candidate.catalogId) {
-            existing.catalogSource.equals(candidate.catalogSource, ignoreCase = true) ||
-                (candidate.catalogSource.equals("tvmaze", ignoreCase = true) && existing.catalogSource.isBlank())
-        } else {
-            normalize(existing.name) == normalize(candidate.name) && existing.year == candidate.year
+        if (existing.type != candidate.type) false
+        else {
+            val sameName = normalize(existing.name) == normalize(candidate.name)
+            val sameKnownYear = existing.year > 0 && candidate.year > 0 && existing.year == candidate.year
+            val sameCatalog = candidate.catalogId > 0 && existing.catalogId == candidate.catalogId &&
+                existing.catalogSource.equals(candidate.catalogSource, ignoreCase = true)
+            // Um ID de catálogo repetido não pode fundir filmes diferentes.
+            (sameCatalog && (sameName || sameKnownYear)) || (sameName && (sameKnownYear || existing.year <= 0 || candidate.year <= 0))
         }
     }
 }
