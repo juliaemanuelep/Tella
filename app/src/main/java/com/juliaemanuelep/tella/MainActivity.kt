@@ -744,6 +744,7 @@ private fun Header(onSettings: () -> Unit) {
             Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Blue), contentAlignment = Alignment.Center) {
                 Text("T", color = Color(0xFF071426), fontSize = 25.sp, fontWeight = FontWeight.Black)
             }
+            Spacer(Modifier.width(5.dp))
             Text("ELLA", color = Txt, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
             Text(".", color = Blue, fontSize = 20.sp, fontWeight = FontWeight.Black)
         }
