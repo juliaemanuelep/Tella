@@ -1550,6 +1550,23 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     val favoriteSeries = series.filter { it.favorite }
     val favoriteMovies = movies.filter { it.favorite }
     var picker by remember { mutableStateOf<String?>(null) }
+    val profilePrefs = remember { context.getSharedPreferences("tella_profile", Context.MODE_PRIVATE) }
+    var profilePhotoUri by remember { mutableStateOf(profilePrefs.getString("photo_uri", null)) }
+    var profileCoverUri by remember { mutableStateOf(profilePrefs.getString("cover_uri", null)) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            profilePhotoUri = uri.toString()
+            profilePrefs.edit().putString("photo_uri", profilePhotoUri).apply()
+        }
+    }
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            profileCoverUri = uri.toString()
+            profilePrefs.edit().putString("cover_uri", profileCoverUri).apply()
+        }
+    }
     val customLists = remember { mutableStateListOf<TellaCustomList>().apply { addAll(loadCustomLists(context)) } }
     var editingListId by remember { mutableStateOf<Long?>(null) }
     var showListEditor by remember { mutableStateOf(false) }
@@ -1571,22 +1588,41 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     }
 
     PageTitle("Perfil", "SUA CONTA")
-    Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            Modifier.size(76.dp).clip(CircleShape)
-                .background(Color(0xFF172B49))
-                .border(2.dp, Color(0xFF34547B), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("J", color = Color(0xFFC9DDFF), fontSize = 34.sp, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp)) {
+        Box(Modifier.fillMaxWidth().height(142.dp).clip(RoundedCornerShape(16.dp))
+            .background(Panel2).border(1.dp, Line, RoundedCornerShape(16.dp))) {
+            if (!profileCoverUri.isNullOrBlank()) {
+                AsyncImage(model = Uri.parse(profileCoverUri), contentDescription = "Capa do perfil",
+                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC090C12)))))
+            }
+            TextButton(onClick = { coverPicker.launch(arrayOf("image/*")) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)) {
+                Text(if (profileCoverUri.isNullOrBlank()) "＋ Adicionar capa" else "✎ Alterar capa",
+                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
         }
-        Text("Meu perfil", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(top = 9.dp))
-        TextButton(onClick = onEdit) {
-            Text("EDITAR", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(82.dp).clip(CircleShape).background(Color(0xFF172B49))
+                .border(2.dp, Color(0xFF34547B), CircleShape).clickable { photoPicker.launch(arrayOf("image/*")) },
+                contentAlignment = Alignment.Center) {
+                if (!profilePhotoUri.isNullOrBlank()) {
+                    AsyncImage(model = Uri.parse(profilePhotoUri), contentDescription = "Foto de perfil",
+                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } else {
+                    Text("J", color = Color(0xFFC9DDFF), fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text("Meu perfil", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.padding(top = 9.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { photoPicker.launch(arrayOf("image/*")) }) {
+                    Text("FOTO DE PERFIL", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                TextButton(onClick = onEdit) {
+                    Text("EDITAR", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
