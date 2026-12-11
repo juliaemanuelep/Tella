@@ -1416,11 +1416,11 @@ private fun MovieDetailActions(
 ) {
     val green = Color(0xFF00E85B)
     val outline = Color(0xFF555555)
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Row(modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (!alreadyAdded) {
             Box(
-                Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(50))
+                Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(50))
                     .background(Color.White).clickable(onClick = onAdd),
                 contentAlignment = Alignment.Center
             ) {
@@ -1430,7 +1430,7 @@ private fun MovieDetailActions(
                 }
             }
             Box(
-                Modifier.size(58.dp).clip(CircleShape).border(2.dp, outline, CircleShape)
+                Modifier.size(48.dp).clip(CircleShape).border(2.dp, outline, CircleShape)
                     .clickable { onSetWatched(true) },
                 contentAlignment = Alignment.Center
             ) {
@@ -1438,14 +1438,14 @@ private fun MovieDetailActions(
             }
         } else {
             Box(
-                Modifier.size(58.dp).clip(CircleShape).border(2.dp, green, CircleShape)
+                Modifier.size(48.dp).clip(CircleShape).border(2.dp, green, CircleShape)
                     .clickable { onSetWatched(!isWatched) },
                 contentAlignment = Alignment.Center
             ) {
                 BookmarkGlyph(green, filled = true, size = 24.dp)
             }
             Box(
-                Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(50))
+                Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(50))
                     .border(2.dp, outline, RoundedCornerShape(50))
                     .clickable { onSetWatched(!isWatched) },
                 contentAlignment = Alignment.Center
@@ -1453,7 +1453,7 @@ private fun MovieDetailActions(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (isWatched) Text("✓", color = Color.White, fontSize = 18.sp)
                     Text(if (isWatched) "Assistido" else "Marcar como visto",
-                        color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
