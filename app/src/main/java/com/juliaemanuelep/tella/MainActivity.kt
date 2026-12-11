@@ -2029,13 +2029,6 @@ private fun SettingsScreen(
                 SettingsEntry("✦", "Tema", "Aparência atual do aplicativo", "Escuro")
             }
 
-            SettingsSectionTitle("NOTIFICAÇÕES")
-            SettingsCard {
-                SettingsEntry("♧", "Novos episódios", "Avisos automáticos sobre episódios e retornos", "Ativo")
-                HorizontalDivider(color = Line, modifier = Modifier.padding(start = 42.dp))
-                SettingsEntry("▣", "Lançamentos", "Informações sobre estreias e novos episódios", "Automático")
-            }
-
             SettingsSectionTitle("BIBLIOTECA E BACKUP")
             SettingsCard {
                 Row(
