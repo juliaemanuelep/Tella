@@ -127,10 +127,12 @@ internal fun defaultTitles() = listOf(
 // Para títulos repetidos, mantém o registro com progresso mais avançado.
 internal fun mergeTitleLibraries(local: List<TellaTitle>, cloud: List<TellaTitle>): List<TellaTitle> {
     fun identity(title: TellaTitle): String {
+        val normalizedName = title.name.trim().lowercase().replace(Regex("\\s+"), " ")
         return if (title.catalogId > 0 && title.catalogSource.isNotBlank()) {
-            "${title.type}:catalog:${title.catalogSource.lowercase()}:${title.catalogId}"
+            // Inclui nome e ano para impedir que IDs repetidos no catálogo fundam filmes distintos.
+            "${title.type}:catalog:${title.catalogSource.lowercase()}:${title.catalogId}:${normalizedName}:${title.year}"
         } else {
-            "${title.type}:name:${title.name.trim().lowercase().replace(Regex("\\s+"), " ")}:${title.year}"
+            "${title.type}:name:${normalizedName}:${title.year}"
         }
     }
 
