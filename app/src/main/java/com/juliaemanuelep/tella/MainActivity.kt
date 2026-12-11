@@ -2029,33 +2029,6 @@ private fun SettingsScreen(
                 SettingsEntry("✦", "Tema", "Aparência atual do aplicativo", "Escuro")
             }
 
-            SettingsSectionTitle("BIBLIOTECA E BACKUP")
-            SettingsCard {
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onExport).padding(vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("⇧", color = Blue, fontSize = 22.sp, modifier = Modifier.width(38.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Exportar backup", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Salvar uma cópia da sua biblioteca", color = Muted, fontSize = 11.sp)
-                    }
-                    Text("›", color = Muted, fontSize = 24.sp)
-                }
-                HorizontalDivider(color = Line)
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onImport).padding(vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("⇩", color = Blue, fontSize = 22.sp, modifier = Modifier.width(38.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Restaurar backup", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Importar uma cópia salva anteriormente", color = Muted, fontSize = 11.sp)
-                    }
-                    Text("›", color = Muted, fontSize = 24.sp)
-                }
-            }
-
             SettingsSectionTitle("CATÁLOGOS")
             SettingsCard {
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
