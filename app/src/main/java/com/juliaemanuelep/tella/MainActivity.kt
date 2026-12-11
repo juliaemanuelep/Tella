@@ -1003,6 +1003,9 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
     fun section(label: String, items: List<TellaTitle>, planned: Boolean = false, showCheck: Boolean = true) {
         Text(label, color = secondary, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 18.dp, bottom = 10.dp))
+        if (items.isEmpty()) {
+            Text(if (planned) "Suas séries para começar aparecerão aqui." else "Nenhuma série nesta seção.",
+                color = secondary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp, horizontal = 5.dp))
         } else items.chunked(3).forEach { rowItems ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                 rowItems.forEach { item ->
