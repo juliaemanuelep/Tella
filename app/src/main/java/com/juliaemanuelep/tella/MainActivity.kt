@@ -340,10 +340,10 @@ private fun TellaApp() {
                     )
                 } else {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
-                    .background(if (page == "discover" || page == "series" || page == "movies") Color(0xFFF3F3F1) else Bg)) {
+                    .background(if (page == "discover" || page == "series" || page == "movies") Bg else Bg)) {
                     if (page != "statistics" && page != "series" && page != "movies" && page != "discover") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
                     Column(Modifier.weight(1f).fillMaxWidth()
-                        .background(if (page == "series" || page == "movies" || page == "discover") Color(0xFFF3F3F1) else Color.Transparent)
+                        .background(if (page == "series" || page == "movies" || page == "discover") Bg else Color.Transparent)
                         .nestedScroll(historyPullConnection)
                         .verticalScroll(mainScrollState)
                         .padding(horizontal = if (page == "series") 0.dp else 18.dp,
@@ -820,11 +820,11 @@ private fun SeriesDetailScreen(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val bg = Color(0xFFF3F3F1)
+    val bg = Bg
     val card = Color.White
-    val ink = Color(0xFF252525)
+    val ink = Txt
     val muted = Color(0xFF777777)
-    val accent = Color(0xFFE2D65A)
+    val accent = Blue
     var episodes by remember(item.id, item.catalogId) { mutableStateOf<List<TellaEpisode>>(emptyList()) }
     var loading by remember(item.id, item.catalogId) { mutableStateOf(false) }
     var loadError by remember(item.id, item.catalogId) { mutableStateOf("") }
@@ -909,7 +909,7 @@ private fun SeriesDetailScreen(
                 Text("ALL EPISODES", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 15.dp))
                 if (loading) CircularProgressIndicator(color = accent, modifier = Modifier.align(Alignment.CenterHorizontally))
-                else if (loadError.isNotBlank()) Text(loadError, color = Color(0xFFB3261E), fontSize = 12.sp)
+                else if (loadError.isNotBlank()) Text(loadError, color = Color(0xFFFF7777), fontSize = 12.sp)
                 else if (episodes.isNotEmpty()) {
                     seasons.forEach { season ->
                         val count = episodes.count { it.season == season }
@@ -952,7 +952,7 @@ private fun SeriesDetailScreen(
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = onEdit) { Text("Editar série", color = ink) }
-                    TextButton(onClick = onDelete) { Text("Excluir", color = Color(0xFFB3261E)) }
+                    TextButton(onClick = onDelete) { Text("Excluir", color = Color(0xFFFF7777)) }
                 }
             }
         }
@@ -964,11 +964,11 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
     showRecentHistory: Boolean, onTab: (String) -> Unit, onOpen: (TellaTitle) -> Unit,
     onEpisode: (Int, List<TellaEpisode>) -> Unit,
     onRuntimeSync: (Int, List<TellaEpisode>) -> Unit, onAdd: () -> Unit) {
-    val pageBg = Color(0xFFF3F3F1)
-    val cardBg = Color.White
-    val ink = Color(0xFF252525)
-    val secondary = Color(0xFF777777)
-    val accent = Color(0xFFE2D65A)
+    val pageBg = Bg
+    val cardBg = Panel
+    val ink = Txt
+    val secondary = Muted
+    val accent = Blue
     var catalogEpisodes by remember { mutableStateOf<Map<Int, List<TellaEpisode>>>(emptyMap()) }
 
     LaunchedEffect(titles.map { it.id to it.catalogId }) {
@@ -1076,11 +1076,11 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
     onTab: (String) -> Unit, onAdd: () -> Unit,
     onAddCatalog: (CatalogShow, Boolean) -> Unit,
     onSetWatched: (CatalogShow, Boolean) -> Unit) {
-    val pageBg = Color(0xFFF3F3F1)
-    val cardBg = Color.White
-    val ink = Color(0xFF252525)
-    val secondary = Color(0xFF777777)
-    val accent = Color(0xFFE2D65A)
+    val pageBg = Bg
+    val cardBg = Panel
+    val ink = Txt
+    val secondary = Muted
+    val accent = Blue
     var selectedMovie by remember { mutableStateOf<CatalogShow?>(null) }
     var similarMovies by remember { mutableStateOf<List<CatalogShow>>(emptyList()) }
     var similarLoading by remember { mutableStateOf(false) }
@@ -1236,7 +1236,7 @@ private fun MovieGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
                     Text(item.name, color = Color(0xFF252525), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                     Text(item.year.toString() + " · " + item.genre + if (item.rating > 0) " · " + "★".repeat(item.rating) else "",
-                        color = Color(0xFF777777), fontSize = 10.sp)
+                        color = Muted, fontSize = 10.sp)
                 }
             }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -1327,21 +1327,21 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
             onOpenSimilar = { selectedCatalog = it }
         )
     } else {
-        PageTitle("Descobrir", "EXPLORE", light = true)
+        PageTitle("Descobrir", "EXPLORE")
         OutlinedTextField(
             value = search, onValueChange = onSearch, modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(if (catalogType == "series") "Buscar séries..." else "Buscar filmes...", color = Color(0xFF777777)) },
+            placeholder = { Text(if (catalogType == "series") "Buscar séries..." else "Buscar filmes...", color = Muted) },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color(0xFF252525), unfocusedTextColor = Color(0xFF252525),
-                focusedBorderColor = Color(0xFFB8B8B8), unfocusedBorderColor = Color(0xFFB8B8B8),
-                cursorColor = Color(0xFF252525), focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White
+                focusedTextColor = Txt, unfocusedTextColor = Txt,
+                focusedBorderColor = Line, unfocusedBorderColor = Line,
+                cursorColor = Blue, focusedContainerColor = Panel,
+                unfocusedContainerColor = Panel
             )
         )
         val chipColors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Color(0xFFE2D65A), selectedLabelColor = Color(0xFF252525),
-            containerColor = Color.Transparent, labelColor = Color(0xFF555555)
+            selectedContainerColor = BlueDark, selectedLabelColor = Txt,
+            containerColor = Color.Transparent, labelColor = Muted
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
             FilterChip(selected = catalogType == "series", onClick = { catalogType = "series"; results = emptyList(); error = "" }, label = { Text("Séries") }, colors = chipColors)
@@ -1355,9 +1355,9 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
             }
         }
         if (search.trim().length >= 2) {
-            SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes", light = true)
+            SectionHeader("RESULTADOS DO CATÁLOGO", if (catalogType == "series") "TVmaze · Séries" else "TMDB · Filmes")
             if (loading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
-            else if (error.isNotBlank()) Text(error, color = Color(0xFFB3261E), fontSize = 12.sp)
+            else if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 12.sp)
             else {
                 val visibleResults = if (catalogType == "series") results.filter { show ->
                     when (seriesFilter) {
@@ -1366,13 +1366,13 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
                         else -> true
                     }
                 } else results
-                if (visibleResults.isEmpty()) EmptyState("Nenhum título encontrado para esse filtro.", light = true)
-                else CatalogPosterGrid(visibleResults, light = true) { selectedCatalog = it }
+                if (visibleResults.isEmpty()) EmptyState("Nenhum título encontrado para esse filtro.")
+                else CatalogPosterGrid(visibleResults) { selectedCatalog = it }
             }
         } else {
             SectionHeader("SUGESTÕES PARA VOCÊ", if (catalogType == "series") "Séries populares do catálogo" else "Filmes populares do TMDB", light = true)
             if (suggestionsLoading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
-            else if (suggestionError.isNotBlank()) Text(suggestionError, color = Color(0xFF777777), fontSize = 12.sp)
+            else if (suggestionError.isNotBlank()) Text(suggestionError, color = Muted, fontSize = 12.sp)
             else {
                 val visibleSuggestions = if (catalogType == "series") suggestions.filter { show ->
                     when (seriesFilter) {
@@ -1381,7 +1381,7 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
                         else -> true
                     }
                 } else suggestions
-                if (visibleSuggestions.isEmpty()) EmptyState("Nenhuma sugestão disponível para esse filtro.", light = true)
+                if (visibleSuggestions.isEmpty()) EmptyState("Nenhuma sugestão disponível para esse filtro.")
                 else CatalogPosterGrid(visibleSuggestions) { selectedCatalog = it }
             }
         }
