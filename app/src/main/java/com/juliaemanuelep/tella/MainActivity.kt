@@ -512,7 +512,7 @@ private fun TellaApp() {
                     Column(
                         modifier = Modifier.fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 18.dp, vertical = 16.dp)
+                            .padding(horizontal = 0.dp, vertical = 16.dp)
                     ) {
                         SeriesDetailScreen(
                 item = titles.firstOrNull { it.id == item.id } ?: item,
