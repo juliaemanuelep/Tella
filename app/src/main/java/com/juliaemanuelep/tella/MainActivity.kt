@@ -347,7 +347,7 @@ private fun TellaApp() {
                         .nestedScroll(historyPullConnection)
                         .verticalScroll(mainScrollState)
                         .padding(horizontal = if (page == "series" || page == "movies") 0.dp else 18.dp,
-                            vertical = if (page == "series") 0.dp else 18.dp)) {
+                            vertical = if (page == "series" || page == "movies") 0.dp else 18.dp)) {
                         when (page) {
                             "series" -> SeriesScreen(titles, seriesTab, releaseInfo, showRecentHistory, { seriesTab = it }, { selected = it }, { id, episodes ->
                                 val index = titles.indexOfFirst { it.id == id }
