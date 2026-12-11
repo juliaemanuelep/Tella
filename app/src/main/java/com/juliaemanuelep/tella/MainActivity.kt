@@ -914,12 +914,24 @@ private fun SeriesDetailScreen(
                     seasons.forEach { season ->
                         val count = episodes.count { it.season == season }
                         Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(5.dp))
-                            .background(card).clickable { selectedSeason = season }.padding(13.dp),
+                            .background(card).clickable { selectedSeason = season }.padding(horizontal = 13.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text("Season " + season, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f))
                             Text(count.toString() + " episódios", color = muted, fontSize = 11.sp)
-                            Text(if (selectedSeason == season) "⌃" else "⌄", color = muted, modifier = Modifier.padding(start = 12.dp))
+                            if (item.status != "completed" && season >= item.season) {
+                                Box(
+                                    Modifier.padding(start = 9.dp).size(23.dp).clip(RoundedCornerShape(7.dp))
+                                        .background(BlueDark).border(1.dp, Blue, RoundedCornerShape(7.dp))
+                                        .clickable { onMarkSeasonWatched(season, episodes) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("✓", color = Blue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Text("✓", color = muted, fontSize = 14.sp, modifier = Modifier.padding(start = 9.dp))
+                            }
+                            Text(if (selectedSeason == season) "⌃" else "⌄", color = muted, modifier = Modifier.padding(start = 9.dp))
                         }
                         if (selectedSeason == season) visibleEpisodes.forEach { episode ->
                             val watched = item.status == "completed" || episode.season < item.season ||
@@ -937,12 +949,6 @@ private fun SeriesDetailScreen(
                                 if (watched) Text("✓", color = muted, fontSize = 20.sp)
                                 else if (isNext) TextButton(onClick = { onAdvance(episodes) }) { Text("✓", color = muted) }
                             }
-                        }
-                    }
-                    val alreadyWatched = item.status == "completed" || selectedSeason < item.season
-                    if (!alreadyWatched && seasonCounts[selectedSeason] != null) {
-                        TextButton(onClick = { onMarkSeasonWatched(selectedSeason, episodes) }) {
-                            Text("Marcar temporada como assistida", color = ink)
                         }
                     }
                 } else {
