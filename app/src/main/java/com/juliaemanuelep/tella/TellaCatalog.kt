@@ -216,42 +216,94 @@ internal fun getSuggestedTmdbMovies(apiKey: String): List<CatalogShow> {
 
 
 internal fun getSimilarCatalog(show: CatalogShow, apiKey: String): List<CatalogShow> {
-    val url = if (show.source == "tvmaze") {
-        "https://api.tvmaze.com/shows/${show.id}/similar"
-    } else {
-        require(apiKey.isNotBlank()) { "Chave do TMDB não configurada" }
-        "https://api.themoviedb.org/3/movie/${show.id}/similar?api_key=${java.net.URLEncoder.encode(apiKey, "UTF-8")}&language=pt-BR&page=1"
+    val key = java.net.URLEncoder.encode(apiKey, "UTF-8")
+    fun fetchJson(url: String): JSONObject {
+        val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        connection.connectTimeout = 12000
+        connection.readTimeout = 15000
+        connection.requestMethod = "GET"
+        return try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("Catálogo respondeu com código $code")
+            JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            connection.disconnect()
+        }
     }
-    val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-    connection.connectTimeout = 12000
-    connection.readTimeout = 12000
-    connection.requestMethod = "GET"
-    return try {
-        val responseCode = connection.responseCode
-        if (responseCode !in 200..299) throw IllegalStateException("Catálogo respondeu com código $responseCode")
-        val response = connection.inputStream.bufferedReader().use { it.readText() }
-        val array = if (show.source == "tvmaze") JSONArray(response)
-            else JSONObject(response).optJSONArray("results") ?: JSONArray()
-        val genreNames = mapOf(28 to "Ação", 12 to "Aventura", 16 to "Animação", 35 to "Comédia", 80 to "Crime", 99 to "Documentário", 18 to "Drama", 10751 to "Família", 14 to "Fantasia", 36 to "História", 27 to "Terror", 10402 to "Música", 9648 to "Mistério", 10749 to "Romance", 878 to "Ficção científica", 10770 to "Cinema TV", 53 to "Suspense", 10752 to "Guerra", 37 to "Faroeste")
-        buildList {
-            for (i in 0 until minOf(array.length(), 30)) {
-                val item = array.getJSONObject(i)
-                if (show.source == "tvmaze") {
+    val genreNames = mapOf(28 to "Ação", 12 to "Aventura", 16 to "Animação", 35 to "Comédia", 80 to "Crime", 99 to "Documentário", 18 to "Drama", 10751 to "Família", 14 to "Fantasia", 36 to "História", 27 to "Terror", 10402 to "Música", 9648 to "Mistério", 10749 to "Romance", 878 to "Ficção científica", 10770 to "Cinema TV", 53 to "Suspense", 10752 to "Guerra", 37 to "Faroeste")
+    if (show.source == "tvmaze") {
+        val connection = java.net.URL("https://api.tvmaze.com/shows/${show.id}/similar").openConnection() as java.net.HttpURLConnection
+        connection.connectTimeout = 12000
+        connection.readTimeout = 12000
+        connection.requestMethod = "GET"
+        return try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("TVmaze respondeu com código $code")
+            val array = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+            buildList {
+                for (i in 0 until minOf(array.length(), 30)) {
+                    val item = array.optJSONObject(i) ?: continue
                     val image = item.optJSONObject("image")
                     val poster = image?.optString("original").orEmpty().ifBlank { image?.optString("medium").orEmpty() }
-                    val genresArray = item.optJSONArray("genres") ?: JSONArray()
-                    val genres = (0 until genresArray.length()).map { genresArray.optString(it) }.joinToString(", ")
-                    val summary = item.optString("summary").replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
-                    if (poster.isNotBlank()) add(CatalogShow(item.optInt("id"), item.optString("name"), item.optString("premiered").take(4).toIntOrNull() ?: 0, genres, poster, summary, "series", "tvmaze", item.optString("type")))
-                } else {
-                    val poster = item.optString("poster_path")
-                    val ids = item.optJSONArray("genre_ids") ?: JSONArray()
-                    val genres = (0 until ids.length()).mapNotNull { genreNames[ids.optInt(it)] }.distinct().joinToString(", ")
-                    if (poster.isNotBlank() && poster != "null") add(CatalogShow(item.optInt("id"), item.optString("title"), item.optString("release_date").take(4).toIntOrNull() ?: 0, genres, "https://image.tmdb.org/t/p/w500$poster", item.optString("overview"), "movie", "tmdb"))
+                    if (poster.isNotBlank()) {
+                        val genres = item.optJSONArray("genres") ?: JSONArray()
+                        add(CatalogShow(item.optInt("id"), item.optString("name"), item.optString("premiered").take(4).toIntOrNull() ?: 0,
+                            (0 until genres.length()).map { genres.optString(it) }.joinToString(", "), poster,
+                            item.optString("summary").replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim(),
+                            "series", "tvmaze", item.optString("type")))
+                    }
                 }
             }
+        } finally {
+            connection.disconnect()
         }
-    } finally {
-        connection.disconnect()
     }
+
+    require(apiKey.isNotBlank()) { "Chave do TMDB não configurada" }
+    // Busca elenco e franquia do próprio filme; recomendações genéricas por gênero são evitadas.
+    val details = fetchJson("https://api.themoviedb.org/3/movie/${show.id}?api_key=$key&language=pt-BR&append_to_response=credits")
+    val credits = details.optJSONObject("credits")?.optJSONArray("cast") ?: JSONArray()
+    val collection = details.optJSONObject("belongs_to_collection")
+    val candidates = linkedMapOf<Int, Pair<JSONObject, Int>>()
+
+    // Filmes da mesma franquia têm prioridade (ex.: Pearl e X).
+    if (collection != null && collection.optInt("id") > 0) {
+        val collectionData = fetchJson("https://api.themoviedb.org/3/collection/${collection.optInt("id")}?api_key=$key&language=pt-BR")
+        val parts = collectionData.optJSONArray("parts") ?: JSONArray()
+        for (i in 0 until parts.length()) {
+            val movie = parts.optJSONObject(i) ?: continue
+            val id = movie.optInt("id")
+            if (id > 0 && id != show.id && movie.optString("poster_path").isNotBlank()) candidates[id] = movie to 1000
+        }
+    }
+
+    // Completa com filmes dos principais atores do elenco.
+    val actorIds = (0 until minOf(credits.length(), 5)).mapNotNull { credits.optJSONObject(it)?.optInt("id")?.takeIf { id -> id > 0 } }
+    for (actorId in actorIds) {
+        try {
+            val actorData = fetchJson("https://api.themoviedb.org/3/person/$actorId/movie_credits?api_key=$key&language=pt-BR")
+            val filmography = actorData.optJSONArray("cast") ?: JSONArray()
+            for (i in 0 until filmography.length()) {
+                val movie = filmography.optJSONObject(i) ?: continue
+                val id = movie.optInt("id")
+                if (id <= 0 || id == show.id || movie.optString("poster_path").isBlank()) continue
+                val current = candidates[id]
+                candidates[id] = movie to ((current?.second ?: 0) + 10)
+            }
+        } catch (_: Exception) { }
+    }
+
+    return candidates.values
+        .sortedWith(compareByDescending<Pair<JSONObject, Int>> { it.second }
+            .thenByDescending { it.first.optDouble("popularity", 0.0) })
+        .take(15)
+        .mapNotNull { (movie, _) ->
+            val poster = movie.optString("poster_path")
+            if (poster.isBlank() || poster == "null") null else {
+                val ids = movie.optJSONArray("genre_ids") ?: JSONArray()
+                val genres = (0 until ids.length()).mapNotNull { genreNames[ids.optInt(it)] }.distinct().joinToString(", ")
+                CatalogShow(movie.optInt("id"), movie.optString("title"), movie.optString("release_date").take(4).toIntOrNull() ?: 0,
+                    genres, "https://image.tmdb.org/t/p/w500$poster", movie.optString("overview"), "movie", "tmdb")
+            }
+        }
 }
