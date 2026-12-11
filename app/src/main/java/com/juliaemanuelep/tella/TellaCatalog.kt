@@ -393,12 +393,64 @@ internal fun searchTheTvDbSeries(query: String, apiKey: String): List<CatalogSho
     } finally { login.disconnect() }
 }
 
+/** Client ID público do aplicativo TELLA cadastrado no Trakt. */
+private const val TRAKT_CLIENT_ID = "fB_i3-GTVLyyEZuGxG4Wp2KC1fZrDS2Qfue7ezZV9dc"
+
+/** Pesquisa séries no catálogo público do Trakt usando somente o Client ID. */
+internal fun searchTraktSeries(query: String): List<CatalogShow> {
+    val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+    val connection = java.net.URL("https://api.trakt.tv/search/show?query=$encoded&extended=full")
+        .openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 12000
+    connection.readTimeout = 15000
+    connection.requestMethod = "GET"
+    connection.setRequestProperty("Content-Type", "application/json")
+    connection.setRequestProperty("trakt-api-version", "2")
+    connection.setRequestProperty("trakt-api-key", TRAKT_CLIENT_ID)
+    return try {
+        val code = connection.responseCode
+        if (code !in 200..299) throw IllegalStateException("Trakt respondeu com código $code")
+        val array = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+        buildList {
+            for (i in 0 until minOf(array.length(), 30)) {
+                val result = array.optJSONObject(i) ?: continue
+                val show = result.optJSONObject("show") ?: continue
+                val ids = show.optJSONObject("ids") ?: JSONObject()
+                val id = ids.optInt("trakt", 0)
+                val name = show.optString("title")
+                if (id <= 0 || name.isBlank()) continue
+                val images = show.optJSONObject("images")?.optJSONObject("poster")
+                val poster = when (images) {
+                    is JSONArray -> images.optString(0)
+                    is JSONObject -> images.optString("full").ifBlank { images.optString("medium") }
+                    else -> ""
+                }
+                val genres = show.optJSONArray("genres") ?: JSONArray()
+                val overview = show.optString("overview")
+                add(CatalogShow(
+                    id = id,
+                    name = name,
+                    year = show.optInt("year", 0),
+                    genres = (0 until genres.length()).map { genres.optString(it) }.joinToString(", "),
+                    posterUrl = poster,
+                    summary = overview,
+                    type = "series",
+                    source = "trakt"
+                ))
+            }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
+
 /** Junta fontes sem duplicar títulos equivalentes entre catálogos. */
 internal fun searchAllSeries(query: String, theTvDbApiKey: String): List<CatalogShow> {
     val gathered = mutableListOf<CatalogShow>()
     runCatching { gathered += searchTvMaze(query) }
     if (theTvDbApiKey.isNotBlank()) runCatching { gathered += searchTheTvDbSeries(query, theTvDbApiKey) }
     runCatching { gathered += searchAniListAnime(query) }
+    runCatching { gathered += searchTraktSeries(query) }
     val seen = mutableSetOf<String>()
     return gathered.filter { show ->
         val normalized = show.name.trim().lowercase().replace(Regex("\\s+"), " ")
