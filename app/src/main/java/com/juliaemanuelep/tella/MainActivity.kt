@@ -1594,7 +1594,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         Column(
             Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel)
                 .border(1.dp, Line, RoundedCornerShape(16.dp))
-                .clickable { onStat("Episódios assistidos") }.padding(12.dp)
+                .padding(12.dp)
         ) {
             Text("EPISÓDIOS ASSISTIDOS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
