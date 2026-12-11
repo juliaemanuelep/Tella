@@ -1145,8 +1145,11 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
     if (currentMovie != null) {
         val libraryMovie = titles.firstOrNull { item ->
             item.type == "movie" && (
-                (currentMovie.id > 0 && item.catalogId == currentMovie.id && item.catalogSource == currentMovie.source) ||
-                item.name.equals(currentMovie.name, ignoreCase = true)
+                (currentMovie.id > 0 && item.catalogId == currentMovie.id && item.catalogSource == currentMovie.source &&
+                    item.name.equals(currentMovie.name, ignoreCase = true) &&
+                    (currentMovie.year <= 0 || item.year <= 0 || item.year == currentMovie.year)) ||
+                (item.name.equals(currentMovie.name, ignoreCase = true) &&
+                    (currentMovie.year <= 0 || item.year <= 0 || item.year == currentMovie.year))
             )
         }
         val alreadyAdded = libraryMovie != null
@@ -1323,8 +1326,11 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
         val current = selectedCatalog!!
         val libraryItem = titles.firstOrNull { item ->
             item.type == current.type && (
-                (current.id > 0 && item.catalogId == current.id && item.catalogSource == current.source) ||
-                item.name.equals(current.name, ignoreCase = true)
+                (current.id > 0 && item.catalogId == current.id && item.catalogSource == current.source &&
+                    item.name.equals(current.name, ignoreCase = true) &&
+                    (current.year <= 0 || item.year <= 0 || item.year == current.year)) ||
+                (item.name.equals(current.name, ignoreCase = true) &&
+                    (current.year <= 0 || item.year <= 0 || item.year == current.year))
             )
         }
         val alreadyAdded = libraryItem != null
