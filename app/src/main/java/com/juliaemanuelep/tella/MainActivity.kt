@@ -177,6 +177,8 @@ private fun TellaApp() {
     var showSettings by remember { mutableStateOf(false) }
     var tmdbApiKey by remember { mutableStateOf(context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).getString("tmdb_api_key", "") ?: "") }
     var apiKeyDraft by remember { mutableStateOf(tmdbApiKey) }
+    var theTvDbApiKey by remember { mutableStateOf(context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE).getString("thetvdb_api_key", "") ?: "") }
+    var theTvDbApiKeyDraft by remember { mutableStateOf(theTvDbApiKey) }
     var selected by remember { mutableStateOf<TellaTitle?>(null) }
     var statDetail by remember { mutableStateOf<String?>(null) }
     var editTarget by remember { mutableStateOf<TellaTitle?>(null) }
@@ -317,10 +319,14 @@ private fun TellaApp() {
                         onApiKeyChange = { apiKeyDraft = it.trim() },
                         onSaveApiKey = {
                             tmdbApiKey = apiKeyDraft
+                            theTvDbApiKey = theTvDbApiKeyDraft
                             context.getSharedPreferences("tella_settings", Context.MODE_PRIVATE)
-                                .edit().putString("tmdb_api_key", tmdbApiKey).apply()
-                            backupMessage = "Configuração do catálogo salva."
+                                .edit().putString("tmdb_api_key", tmdbApiKey)
+                                .putString("thetvdb_api_key", theTvDbApiKey).apply()
+                            backupMessage = "Configuração dos catálogos salva."
                         },
+                        theTvDbApiKey = theTvDbApiKeyDraft,
+                        onTheTvDbApiKeyChange = { theTvDbApiKeyDraft = it.trim() },
                         onBack = { showSettings = false },
                         onSignIn = {
                             val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
@@ -391,7 +397,7 @@ private fun TellaApp() {
                                     )
                                 })
                             "discover" -> DiscoverScreen(
-                                titles, search, { search = it }, tmdbApiKey, { selected = it }, { showAdd = true },
+                                titles, search, { search = it }, tmdbApiKey, theTvDbApiKey, { selected = it }, { showAdd = true },
                                 onAddCatalog = { result, watched ->
                                     val candidate = TellaTitle(
                                         id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
@@ -1264,7 +1270,7 @@ private fun MovieGrid(items: List<TellaTitle>, onOpen: (TellaTitle) -> Unit) {
 }
 
 @Composable
-private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (String) -> Unit, tmdbApiKey: String,
+private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (String) -> Unit, tmdbApiKey: String, theTvDbApiKey: String,
     onOpen: (TellaTitle) -> Unit, onAdd: () -> Unit,
     onAddCatalog: (CatalogShow, Boolean) -> Unit,
     onSetWatched: (CatalogShow, Boolean) -> Unit) {
@@ -1286,7 +1292,7 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
         similarTitles = try { withContext(Dispatchers.IO) { getSimilarCatalog(current, tmdbApiKey) } } catch (_: Exception) { emptyList() }
         similarLoading = false
     }
-    LaunchedEffect(search, catalogType, tmdbApiKey) {
+    LaunchedEffect(search, catalogType, tmdbApiKey, theTvDbApiKey) {
         if (search.trim().length < 2) {
             results = emptyList()
             error = ""
@@ -1310,7 +1316,7 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
             error = ""
             try {
                 results = withContext(Dispatchers.IO) {
-                    if (catalogType == "series") searchTvMaze(search.trim())
+                    if (catalogType == "series") searchAllSeries(search.trim(), theTvDbApiKey)
                     else searchTmdbMovies(search.trim(), tmdbApiKey)
                 }
             } catch (_: Exception) {
@@ -2006,6 +2012,8 @@ private fun SettingsScreen(
     apiKey: String,
     onApiKeyChange: (String) -> Unit,
     onSaveApiKey: () -> Unit,
+    theTvDbApiKey: String,
+    onTheTvDbApiKeyChange: (String) -> Unit,
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
@@ -2081,7 +2089,21 @@ private fun SettingsScreen(
                             unfocusedContainerColor = Panel
                         )
                     )
-                    TextButton(onClick = onSaveApiKey) { Text("Salvar chave", color = Blue) }
+                    HorizontalDivider(color = Line, modifier = Modifier.padding(vertical = 10.dp))
+                    Text("Séries · TheTVDB", color = Txt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Chave de projeto da API TheTVDB V4. Opcional; AniList funciona sem chave.", color = Muted, fontSize = 11.sp)
+                    OutlinedTextField(
+                        value = theTvDbApiKey, onValueChange = onTheTvDbApiKeyChange,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        singleLine = true, placeholder = { Text("Cole sua chave TheTVDB") },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Txt, unfocusedTextColor = Txt,
+                            focusedBorderColor = Blue, unfocusedBorderColor = Line,
+                            cursorColor = Blue, focusedContainerColor = Panel,
+                            unfocusedContainerColor = Panel
+                        )
+                    )
+                    TextButton(onClick = onSaveApiKey) { Text("Salvar chaves", color = Blue) }
                 }
             }
 
