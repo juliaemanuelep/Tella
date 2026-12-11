@@ -867,6 +867,19 @@ private fun SeriesDetailScreen(
                     color = Color.White, fontSize = 12.sp)
             }
         }
+        Box(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
+                .height(50.dp).clip(RoundedCornerShape(50))
+                .border(2.dp, if (item.status == "completed") Blue else Color(0xFF555555), RoundedCornerShape(50))
+                .clickable { onStatusChange(if (item.status == "completed") "watching" else "completed") },
+            contentAlignment = Alignment.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (item.status == "completed") Text("✓", color = Blue, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(if (item.status == "completed") "Assistido" else "Marcar como assistido",
+                    color = Txt, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         Row(Modifier.fillMaxWidth().background(card)) {
             listOf("about" to "ABOUT", "episodes" to "EPISODES").forEach { (key, label) ->
                 Column(Modifier.weight(1f).clickable { detailTab = key }.padding(top = 14.dp),
@@ -912,15 +925,15 @@ private fun SeriesDetailScreen(
                 else if (episodes.isNotEmpty()) {
                     seasons.forEach { season ->
                         val count = episodes.count { it.season == season }
-                        Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(RoundedCornerShape(5.dp))
-                            .background(card).clickable { selectedSeason = season }.padding(horizontal = 13.dp, vertical = 11.dp),
+                        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(8.dp))
+                            .background(card).clickable { selectedSeason = season }.padding(horizontal = 15.dp, vertical = 15.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text("Season " + season, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                            Text("Season " + season, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f))
                             Text(count.toString() + " episódios", color = muted, fontSize = 11.sp)
                             if (item.status != "completed" && season >= item.season) {
                                 Box(
-                                    Modifier.padding(start = 9.dp).size(23.dp).clip(RoundedCornerShape(7.dp))
+                                    Modifier.padding(start = 9.dp).size(25.dp).clip(RoundedCornerShape(7.dp))
                                         .background(BlueDark).border(1.dp, Blue, RoundedCornerShape(7.dp))
                                         .clickable { onMarkSeasonWatched(season, episodes) },
                                     contentAlignment = Alignment.Center
