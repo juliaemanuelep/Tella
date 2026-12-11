@@ -318,9 +318,9 @@ internal fun searchAniListAnime(query: String): List<CatalogShow> {
     connection.doOutput = true
     connection.setRequestProperty("Content-Type", "application/json")
     connection.setRequestProperty("Accept", "application/json")
-    val graph = """query (\${'$'}search: String!) {
+    val graph = """query (${'$'}search: String!) {
       Page(page: 1, perPage: 20) {
-        media(search: \${'$'}search, type: ANIME, isAdult: false, sort: [SEARCH_MATCH]) {
+        media(search: ${'$'}search, type: ANIME, isAdult: false, sort: [SEARCH_MATCH]) {
           id title { romaji english native } startDate { year } genres
           coverImage { extraLarge large } description(asHtml: false) format
         }
