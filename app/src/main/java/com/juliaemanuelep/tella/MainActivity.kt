@@ -1012,8 +1012,8 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                             color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         if (release != null) {
                             Spacer(Modifier.width(7.dp))
-                            Box(Modifier.background(Color(0xFFE5E5E5), RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                                Text("PREMIERE", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            Box(Modifier.background(BlueDark, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                Text("ESTREIA", color = Blue, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                             }
                         }
                     }
