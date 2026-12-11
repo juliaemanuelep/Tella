@@ -821,9 +821,9 @@ private fun SeriesDetailScreen(
     onDelete: () -> Unit
 ) {
     val bg = Bg
-    val card = Color.White
+    val card = Panel
     val ink = Txt
-    val muted = Color(0xFF777777)
+    val muted = Muted
     val accent = Blue
     var episodes by remember(item.id, item.catalogId) { mutableStateOf<List<TellaEpisode>>(emptyList()) }
     var loading by remember(item.id, item.catalogId) { mutableStateOf(false) }
