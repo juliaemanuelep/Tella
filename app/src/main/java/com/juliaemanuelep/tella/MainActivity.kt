@@ -1152,16 +1152,6 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
                     }
                 }
             }
-            if (showRecentHistory) {
-                val recent = titles.filter { it.type == "movie" && it.lastWatchedAt > 0L }
-                    .sortedByDescending { it.lastWatchedAt }.take(6)
-                Text("LAST WATCHED", color = secondary, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 18.dp, bottom = 10.dp))
-                if (recent.isEmpty()) {
-                    Text("Seus filmes assistidos aparecerão aqui.", color = secondary, fontSize = 12.sp,
-                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 5.dp))
-                } else MovieLibraryRows(recent, ink, secondary, cardBg, ::openMovie, onSetWatched, tab == "watching")
-            }
             val movies = titles.filter { it.type == "movie" && it.status == if (tab == "completed") "completed" else "planned" }
             Text(if (tab == "completed") "WATCHED" else "WATCH NEXT", color = secondary, fontSize = 11.sp,
                 fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 18.dp, bottom = 10.dp))
