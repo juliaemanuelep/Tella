@@ -1584,7 +1584,6 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
             Column(Modifier.width(112.dp).clickable { onOpen(item) }) {
                 Poster(item.name, Modifier.fillMaxWidth().height(158.dp), item.posterUrl)
                 Text(item.name, color = Txt, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp))
-                Text(item.watched.toString() + "/" + (item.watched + item.pending).coerceAtLeast(item.episode), color = Muted, fontSize = 10.sp)
             }
         }
     }
