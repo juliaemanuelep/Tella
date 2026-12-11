@@ -346,7 +346,7 @@ private fun TellaApp() {
                         .background(if (page == "series" || page == "movies" || page == "discover") Bg else Color.Transparent)
                         .nestedScroll(historyPullConnection)
                         .verticalScroll(mainScrollState)
-                        .padding(horizontal = if (page == "series") 0.dp else 18.dp,
+                        .padding(horizontal = if (page == "series" || page == "movies") 0.dp else 18.dp,
                             vertical = if (page == "series") 0.dp else 18.dp)) {
                         when (page) {
                             "series" -> SeriesScreen(titles, seriesTab, releaseInfo, showRecentHistory, { seriesTab = it }, { selected = it }, { id, episodes ->
