@@ -1534,16 +1534,19 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     var picker by remember { mutableStateOf<String?>(null) }
     val customLists = remember { mutableStateListOf<TellaCustomList>().apply { addAll(loadCustomLists(context)) } }
     var editingListId by remember { mutableStateOf<Long?>(null) }
+    var showListEditor by remember { mutableStateOf(false) }
     var listName by remember { mutableStateOf("") }
     var selectedTitleIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
     fun persistLists() { saveCustomLists(context, customLists.toList()) }
     fun startNewList() {
+        showListEditor = true
         editingListId = null
         listName = ""
         selectedTitleIds = emptySet()
     }
     fun startEditList(list: TellaCustomList) {
+        showListEditor = true
         editingListId = list.id
         listName = list.name
         selectedTitleIds = list.titleIds.toSet()
@@ -1673,10 +1676,10 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         FavoriteAddTile { picker = "movie" }
     }
 
-    if (editingListId != null || listName.isNotEmpty() || customLists.isEmpty() && false) {
+    if (showListEditor) {
         val editing = customLists.firstOrNull { it.id == editingListId }
         AlertDialog(
-            onDismissRequest = { editingListId = null; listName = "" },
+            onDismissRequest = { showListEditor = false; showListEditor = false; editingListId = null; listName = "" },
             containerColor = Panel,
             title = { Text(if (editing == null) "Criar lista personalizada" else "Editar lista", color = Txt) },
             text = {
@@ -1713,6 +1716,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
                             if (index >= 0) customLists[index] = updated
                         }
                         persistLists()
+                        showListEditor = false
                         editingListId = null
                         listName = ""
                     }
