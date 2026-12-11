@@ -52,24 +52,21 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 
-private val Bg = Color(0xFFF4F4F4)
-private val Panel = Color(0xFFFFFFFF)
-private val Panel2 = Color(0xFFE3E3E3)
-private val Line = Color(0xFFE4E4E4)
-private val Txt = Color(0xFF111111)
-private val Muted = Color(0xFF8A8A8A)
-private val Blue = Color(0xFFFFD60A)
-private val BlueDark = Color(0xFFE3E3E3)
+private val Bg = Color(0xFF090C12)
+private val Panel = Color(0xFF111722)
+private val Panel2 = Color(0xFF151E2B)
+private val Line = Color(0xFF263346)
+private val Txt = Color(0xFFF3F6FB)
+private val Muted = Color(0xFF8E9BAD)
+private val Blue = Color(0xFF398BFF)
+private val BlueDark = Color(0xFF16345A)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Mescla as barras do sistema com o cabeçalho e a navegação do TELLA.
-        window.statusBarColor = android.graphics.Color.rgb(244, 244, 244)
-        window.navigationBarColor = android.graphics.Color.rgb(255, 255, 255)
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility =
-            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.statusBarColor = android.graphics.Color.rgb(12, 18, 28)
+        window.navigationBarColor = android.graphics.Color.rgb(12, 18, 29)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
@@ -298,8 +295,8 @@ private fun TellaApp() {
         }
     }
 
-    MaterialTheme(colorScheme = lightColorScheme(
-        background = Bg, surface = Panel, primary = Blue, onPrimary = Txt,
+    MaterialTheme(colorScheme = darkColorScheme(
+        background = Bg, surface = Panel, primary = Blue, onPrimary = Color(0xFF071426),
         onBackground = Txt, onSurface = Txt
     )) {
         Scaffold(
@@ -344,7 +341,7 @@ private fun TellaApp() {
                 } else {
                 Column(Modifier.fillMaxHeight().widthIn(max = 520.dp).fillMaxWidth()
                     .background(if (page == "discover" || page == "series" || page == "movies") Color(0xFFF3F3F1) else Bg)) {
-                    
+                    if (page != "statistics" && page != "series" && page != "movies" && page != "discover") Header { apiKeyDraft = tmdbApiKey; showSettings = true }
                     Column(Modifier.weight(1f).fillMaxWidth()
                         .background(if (page == "series" || page == "movies" || page == "discover") Color(0xFFF3F3F1) else Color.Transparent)
                         .nestedScroll(historyPullConnection)
@@ -762,21 +759,22 @@ private fun Header(onSettings: () -> Unit) {
 
 @Composable
 private fun BottomNavigationBar(current: String, compactSeries: Boolean = false, onSelect: (String) -> Unit) {
+    // Keep all main destinations visible, including Movies, on the Series home screen.
     val items = listOf(
-        "series" to ("▤" to "Minha lista"),
-        "movies" to ("▣" to "Filmes"),
-        "discover" to ("⌕" to "Descobrir"),
-        "profile" to ("◉" to "Perfil")
+        "series" to ("▤" to "Episodes"),
+        "movies" to ("▣" to "Movies"),
+        "discover" to ("⌕" to "Discover"),
+        "profile" to ("◉" to "Profile")
     )
-    Row(Modifier.fillMaxWidth().background(Color.White).border(0.5.dp, Color(0xFFE4E4E4))
-        .navigationBarsPadding().height(62.dp),
+    Row(Modifier.fillMaxWidth().background(Color(0xFF0C121D)).border(0.5.dp, Line)
+        .navigationBarsPadding().height(70.dp),
         horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
         items.forEach { (key, pair) ->
             Column(Modifier.weight(1f).fillMaxHeight().clickable { onSelect(key) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(pair.first, color = if (current == key) Color(0xFF111111) else Color(0xFF8A8A8A), fontSize = 21.sp)
-                Spacer(Modifier.height(4.dp))
-                Text(pair.second, color = if (current == key) Color(0xFF111111) else Color(0xFF8A8A8A), fontSize = 11.sp)
+                Text(pair.first, color = if (current == key) Color(0xFF75B4FF) else Color(0xFF77869A), fontSize = 20.sp)
+                Spacer(Modifier.height(5.dp))
+                Text(pair.second, color = if (current == key) Color(0xFF75B4FF) else Color(0xFF77869A), fontSize = 11.sp)
             }
         }
     }
@@ -826,7 +824,7 @@ private fun SeriesDetailScreen(
     val card = Color.White
     val ink = Color(0xFF252525)
     val muted = Color(0xFF777777)
-    val accent = Color(0xFFFFD60A)
+    val accent = Color(0xFFE2D65A)
     var episodes by remember(item.id, item.catalogId) { mutableStateOf<List<TellaEpisode>>(emptyList()) }
     var loading by remember(item.id, item.catalogId) { mutableStateOf(false) }
     var loadError by remember(item.id, item.catalogId) { mutableStateOf("") }
@@ -932,7 +930,7 @@ private fun SeriesDetailScreen(
                                 Poster(item.name, Modifier.size(width = 68.dp, height = 58.dp), item.posterUrl)
                                 Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                                     Text("S%02d | E%02d".format(episode.season, episode.number),
-                                        color = ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                                        color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                     Text(episode.name, color = muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     if (episode.airDate.isNotBlank()) Text(episode.airDate, color = muted, fontSize = 9.sp)
                                 }
@@ -995,14 +993,14 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                 it.season == item.season && it.number == item.episode
             }
             val release = releaseInfo[item.id]
-            Row(Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(10.dp)).background(cardBg)
-                .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 8.dp),
+            Row(Modifier.fillMaxWidth().height(144.dp).clip(RoundedCornerShape(6.dp)).background(cardBg)
+                .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Poster(item.name, Modifier.width(46.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
-                Column(Modifier.weight(1f).padding(start = 10.dp, end = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(item.name, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Poster(item.name, Modifier.width(100.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
+                Column(Modifier.weight(1f).padding(start = 14.dp, end = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text(item.name, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.clickable {
                             if (planned) {
@@ -1026,8 +1024,8 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                 }
                 if (showCheck) {
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape)
-                            .background(Color(0xFFE3E3E3))
+                        Modifier.size(32.dp).clip(CircleShape)
+                            .background(Color(0xFF62C900))
                             .clickable {
                                 if (planned) {
                                     val position = titles.indexOfFirst { it.id == item.id }
@@ -1036,7 +1034,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("✓", color = Color(0xFF8A8A8A), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("✓", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1044,19 +1042,14 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
         }
     }
 
-    Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 14.dp, vertical = 0.dp)) {
-        Row(Modifier.fillMaxWidth().height(46.dp).background(cardBg).padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("☰", color = ink, fontSize = 21.sp, modifier = Modifier.padding(start = 2.dp, end = 12.dp))
-            Text("Minha lista", color = ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-        }
-        Row(Modifier.fillMaxWidth().height(48.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
-            listOf("watching" to "PARA ASSISTIR", "upcoming" to "EM BREVE").forEach { (key, label) ->
-                Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 10.dp),
+    Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 5.dp, vertical = 5.dp)) {
+        Row(Modifier.fillMaxWidth().height(58.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
+            listOf("watching" to "WATCH LIST", "upcoming" to "UPCOMING").forEach { (key, label) ->
+                Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 13.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(label, color = if (tab == key) ink else secondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(9.dp))
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (tab == key) ink else Color.Transparent))
+                    Text(label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(11.dp))
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (tab == key) accent else Color.Transparent))
                 }
             }
         }
@@ -1147,9 +1140,9 @@ private fun MoviesScreen(titles: List<TellaTitle>, tab: String, showRecentHistor
             onOpenSimilar = { selectedMovie = it }
         )
     } else {
-        Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 14.dp, vertical = 0.dp)) {
-            Row(Modifier.fillMaxWidth().height(46.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
-                listOf("watching" to "PARA ASSISTIR", "completed" to "LANÇAMENTOS").forEach { (key, label) ->
+        Column(Modifier.fillMaxWidth().background(pageBg).padding(horizontal = 5.dp, vertical = 5.dp)) {
+            Row(Modifier.fillMaxWidth().height(58.dp).background(cardBg), verticalAlignment = Alignment.CenterVertically) {
+                listOf("watching" to "WATCH LIST", "completed" to "WATCHED").forEach { (key, label) ->
                     Column(Modifier.weight(1f).clickable { onTab(key) }.padding(top = 13.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(label, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -1185,10 +1178,10 @@ private fun MovieLibraryRows(
     onOpen: (TellaTitle) -> Unit, onSetWatched: (CatalogShow, Boolean) -> Unit, showCheck: Boolean
 ) {
     items.forEachIndexed { index, item ->
-        Row(Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp)).background(cardBg)
-            .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 8.dp),
+        Row(Modifier.fillMaxWidth().height(144.dp).clip(RoundedCornerShape(6.dp)).background(cardBg)
+            .clickable { onOpen(item) }.padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Poster(item.name, Modifier.width(66.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
+            Poster(item.name, Modifier.width(100.dp).fillMaxHeight(), item.posterUrl, squareCorners = true)
             Column(Modifier.weight(1f).padding(start = 14.dp, end = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text(item.name, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
