@@ -1024,8 +1024,9 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                 }
                 if (showCheck) {
                     Box(
-                        Modifier.size(32.dp).clip(CircleShape)
-                            .background(Color(0xFF62C900))
+                        Modifier.size(28.dp).clip(RoundedCornerShape(9.dp))
+                            .background(BlueDark)
+                            .border(1.dp, Blue, RoundedCornerShape(9.dp))
                             .clickable {
                                 if (planned) {
                                     val position = titles.indexOfFirst { it.id == item.id }
@@ -1034,7 +1035,7 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("✓", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("✓", color = Blue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1193,7 +1194,8 @@ private fun MovieLibraryRows(
                     color = secondary, fontSize = 12.sp)
             }
             if (showCheck) {
-                Box(Modifier.size(32.dp).clip(CircleShape).background(Color(0xFF62C900))
+                Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(BlueDark)
+                    .border(1.dp, Blue, RoundedCornerShape(9.dp))
                     .clickable {
                         onSetWatched(CatalogShow(
                             id = item.catalogId, name = item.name, year = item.year, genres = item.genre,
@@ -1201,7 +1203,7 @@ private fun MovieLibraryRows(
                             source = item.catalogSource.ifBlank { "tmdb" }
                         ), true)
                     }, contentAlignment = Alignment.Center) {
-                    Text("✓", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("✓", color = Blue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
