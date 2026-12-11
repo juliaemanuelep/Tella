@@ -378,10 +378,12 @@ private fun TellaApp() {
                                 },
                                 onSetWatched = { movie, watched ->
                                     val index = titles.indexOfFirst { item ->
-                                        item.type == "movie" && (
-                                            (movie.id > 0 && item.catalogId == movie.id && item.catalogSource == movie.source) ||
-                                            item.name.equals(movie.name, ignoreCase = true)
-                                        )
+                                        item.type == "movie" && if (movie.id > 0 && movie.source.isNotBlank()) {
+                                            item.catalogId == movie.id && item.catalogSource.equals(movie.source, ignoreCase = true)
+                                        } else {
+                                            item.name.equals(movie.name, ignoreCase = true) &&
+                                                (movie.year <= 0 || item.year <= 0 || item.year == movie.year)
+                                        }
                                     }
                                     if (index >= 0) titles[index] = titles[index].copy(
                                         status = if (watched) "completed" else "planned",
@@ -391,30 +393,26 @@ private fun TellaApp() {
                             "discover" -> DiscoverScreen(
                                 titles, search, { search = it }, tmdbApiKey, { selected = it }, { showAdd = true },
                                 onAddCatalog = { result, watched ->
-                                    val existing = titles.firstOrNull { item ->
-                                        item.type == result.type && (
-                                            (result.id > 0 && item.catalogId == result.id && item.catalogSource == result.source) ||
-                                            item.name.equals(result.name, ignoreCase = true)
-                                        )
-                                    }
-                                    if (existing == null) {
-                                        titles.add(TellaTitle(
-                                            id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
-                                            name = result.name, year = result.year, genre = result.genres,
-                                            type = result.type, status = if (watched && result.type == "movie") "completed" else "planned",
-                                            posterUrl = result.posterUrl, summary = result.summary,
-                                            catalogId = result.id, catalogSource = result.source,
-                                            lastWatchedAt = if (watched && result.type == "movie") System.currentTimeMillis() else 0L
-                                        ))
-                                    }
+                                    val candidate = TellaTitle(
+                                        id = (titles.maxOfOrNull { it.id } ?: 0) + 1,
+                                        name = result.name, year = result.year, genre = result.genres,
+                                        type = result.type, status = if (watched && result.type == "movie") "completed" else "planned",
+                                        posterUrl = result.posterUrl, summary = result.summary,
+                                        catalogId = result.id, catalogSource = result.source,
+                                        lastWatchedAt = if (watched && result.type == "movie") System.currentTimeMillis() else 0L
+                                    )
+                                    val alreadyAdded = isTitleAlreadyInLibrary(titles.toList(), candidate)
+                                    if (!alreadyAdded) titles.add(candidate)
                                     // Manter o usuário na aba Descobrir após adicionar ao catálogo.
                                 },
                                 onSetWatched = { result, watched ->
                                     val index = titles.indexOfFirst { item ->
-                                        item.type == result.type && (
-                                            (result.id > 0 && item.catalogId == result.id && item.catalogSource == result.source) ||
-                                            item.name.equals(result.name, ignoreCase = true)
-                                        )
+                                        item.type == result.type && if (result.id > 0 && result.source.isNotBlank()) {
+                                            item.catalogId == result.id && item.catalogSource.equals(result.source, ignoreCase = true)
+                                        } else {
+                                            item.name.equals(result.name, ignoreCase = true) &&
+                                                (result.year <= 0 || item.year <= 0 || item.year == result.year)
+                                        }
                                     }
                                     if (index >= 0 && result.type == "movie") titles[index] = titles[index].copy(
                                         status = if (watched) "completed" else "planned",
