@@ -307,3 +307,101 @@ internal fun getSimilarCatalog(show: CatalogShow, apiKey: String): List<CatalogS
             }
         }
 }
+
+
+/** Pesquisa séries no AniList (anime) usando a API GraphQL pública. */
+internal fun searchAniListAnime(query: String): List<CatalogShow> {
+    val connection = java.net.URL("https://graphql.anilist.co").openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 12000
+    connection.readTimeout = 15000
+    connection.requestMethod = "POST"
+    connection.doOutput = true
+    connection.setRequestProperty("Content-Type", "application/json")
+    connection.setRequestProperty("Accept", "application/json")
+    val graph = """query ($search: String) {
+      Page(page: 1, perPage: 20) {
+        media(search: $search, type: ANIME, isAdult: false, sort: [SEARCH_MATCH]) {
+          id title { romaji english native } startDate { year } genres
+          coverImage { extraLarge large } description(asHtml: false) format
+        }
+      }
+    }"""
+    val payload = JSONObject().put("query", graph).put("variables", JSONObject().put("search", query))
+    return try {
+        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        if (code !in 200..299) throw IllegalStateException("AniList respondeu com código $code")
+        val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        val media = root.optJSONObject("data")?.optJSONObject("Page")?.optJSONArray("media") ?: JSONArray()
+        buildList {
+            for (i in 0 until media.length()) {
+                val item = media.optJSONObject(i) ?: continue
+                val titles = item.optJSONObject("title") ?: JSONObject()
+                val name = titles.optString("english").ifBlank { titles.optString("romaji").ifBlank { titles.optString("native") } }
+                if (name.isBlank()) continue
+                val cover = item.optJSONObject("coverImage")
+                val poster = cover?.optString("extraLarge").orEmpty().ifBlank { cover?.optString("large").orEmpty() }
+                val genres = item.optJSONArray("genres") ?: JSONArray()
+                val description = item.optString("description").replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
+                add(CatalogShow(item.optInt("id"), name, item.optJSONObject("startDate")?.optInt("year") ?: 0,
+                    (0 until genres.length()).map { genres.optString(it) }.joinToString(", "),
+                    poster, description, "series", "anilist", item.optString("format")))
+            }
+        }
+    } finally { connection.disconnect() }
+}
+
+/** Pesquisa séries no TheTVDB V4. A chave é fornecida pelo usuário nas configurações. */
+internal fun searchTheTvDbSeries(query: String, apiKey: String): List<CatalogShow> {
+    require(apiKey.isNotBlank()) { "Chave do TheTVDB não configurada" }
+    val login = java.net.URL("https://api4.thetvdb.com/v4/login").openConnection() as java.net.HttpURLConnection
+    login.connectTimeout = 12000
+    login.readTimeout = 15000
+    login.requestMethod = "POST"
+    login.doOutput = true
+    login.setRequestProperty("Content-Type", "application/json")
+    try {
+        login.outputStream.use { it.write(JSONObject().put("apikey", apiKey).toString().toByteArray(Charsets.UTF_8)) }
+        val code = login.responseCode
+        if (code !in 200..299) throw IllegalStateException("TheTVDB recusou a chave (HTTP $code)")
+        val token = JSONObject(login.inputStream.bufferedReader().use { it.readText() })
+            .optJSONObject("data")?.optString("token").orEmpty()
+        if (token.isBlank()) throw IllegalStateException("TheTVDB não retornou token")
+        val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+        val search = java.net.URL("https://api4.thetvdb.com/v4/search?query=$encoded&type=series&language=por")
+            .openConnection() as java.net.HttpURLConnection
+        search.connectTimeout = 12000
+        search.readTimeout = 15000
+        search.requestMethod = "GET"
+        search.setRequestProperty("Authorization", "Bearer $token")
+        return try {
+            val searchCode = search.responseCode
+            if (searchCode !in 200..299) throw IllegalStateException("TheTVDB respondeu com código $searchCode")
+            val data = JSONObject(search.inputStream.bufferedReader().use { it.readText() }).optJSONArray("data") ?: JSONArray()
+            buildList {
+                for (i in 0 until minOf(data.length(), 30)) {
+                    val item = data.optJSONObject(i) ?: continue
+                    val id = item.optString("tvdb_id").toIntOrNull() ?: item.optString("id").toIntOrNull() ?: continue
+                    val name = item.optString("name").ifBlank { item.optJSONObject("translations")?.optString("por").orEmpty() }
+                    if (name.isBlank()) continue
+                    add(CatalogShow(id, name, item.optString("year").take(4).toIntOrNull() ?: 0,
+                        item.optString("genres"), item.optString("image_url").ifBlank { item.optString("thumbnail") },
+                        item.optString("overview"), "series", "thetvdb", item.optString("type")))
+                }
+            }
+        } finally { search.disconnect() }
+    } finally { login.disconnect() }
+}
+
+/** Junta fontes sem duplicar títulos equivalentes entre catálogos. */
+internal fun searchAllSeries(query: String, theTvDbApiKey: String): List<CatalogShow> {
+    val gathered = mutableListOf<CatalogShow>()
+    runCatching { gathered += searchTvMaze(query) }
+    if (theTvDbApiKey.isNotBlank()) runCatching { gathered += searchTheTvDbSeries(query, theTvDbApiKey) }
+    runCatching { gathered += searchAniListAnime(query) }
+    val seen = mutableSetOf<String>()
+    return gathered.filter { show ->
+        val normalized = show.name.trim().lowercase().replace(Regex("\\s+"), " ")
+        seen.add("$normalized|${show.year}")
+    }.sortedWith(compareBy<CatalogShow> { if (it.name.equals(query, ignoreCase = true)) 0 else 1 }.thenBy { it.name })
+}
