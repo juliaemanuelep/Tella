@@ -407,7 +407,7 @@ private fun TellaApp() {
                                             lastWatchedAt = if (watched && result.type == "movie") System.currentTimeMillis() else 0L
                                         ))
                                     }
-                                    page = if (result.type == "series") "series" else "movies"
+                                    // Manter o usuário na aba Descobrir após adicionar ao catálogo.
                                 },
                                 onSetWatched = { result, watched ->
                                     val index = titles.indexOfFirst { item ->
