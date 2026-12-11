@@ -2024,11 +2024,6 @@ private fun SettingsScreen(
                 }
             }
 
-            SettingsSectionTitle("APARÊNCIA")
-            SettingsCard {
-                SettingsEntry("✦", "Tema", "Aparência atual do aplicativo", "Escuro")
-            }
-
             SettingsSectionTitle("CATÁLOGOS")
             SettingsCard {
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
