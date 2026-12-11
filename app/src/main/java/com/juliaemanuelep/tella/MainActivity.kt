@@ -1370,7 +1370,7 @@ private fun DiscoverScreen(titles: List<TellaTitle>, search: String, onSearch: (
                 else CatalogPosterGrid(visibleResults) { selectedCatalog = it }
             }
         } else {
-            SectionHeader("SUGESTÕES PARA VOCÊ", if (catalogType == "series") "Séries populares do catálogo" else "Filmes populares do TMDB", light = true)
+            SectionHeader("SUGESTÕES PARA VOCÊ", if (catalogType == "series") "Séries populares do catálogo" else "Filmes populares do TMDB")
             if (suggestionsLoading) Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Blue) }
             else if (suggestionError.isNotBlank()) Text(suggestionError, color = Muted, fontSize = 12.sp)
             else {
