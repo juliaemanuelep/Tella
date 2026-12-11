@@ -1592,7 +1592,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         Column(
             Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel)
                 .border(1.dp, Line, RoundedCornerShape(16.dp))
-                .clickable { onStat("Tempo estimado") }.padding(12.dp)
+                .clickable { onStat("Tempo assistido") }.padding(12.dp)
         ) {
             Text("TEMPO ASSISTIDO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
