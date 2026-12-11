@@ -1590,7 +1590,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel)
+            Modifier.weight(1f).height(84.dp).clip(RoundedCornerShape(16.dp)).background(Panel)
                 .border(1.dp, Line, RoundedCornerShape(16.dp))
                 .clickable { onStat("Tempo assistido") }.padding(12.dp)
         ) {
@@ -1609,7 +1609,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
             }
         }
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Panel)
+            Modifier.weight(1f).height(84.dp).clip(RoundedCornerShape(16.dp)).background(Panel)
                 .border(1.dp, Line, RoundedCornerShape(16.dp))
                 .padding(12.dp)
         ) {
