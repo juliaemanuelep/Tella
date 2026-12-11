@@ -1063,9 +1063,16 @@ private fun SeriesScreen(titles: SnapshotStateList<TellaTitle>, tab: String, rel
             section("WATCH NEXT", titles.filter { it.type == "series" && it.status == "watching" })
             section("HAVEN'T STARTED", titles.filter { it.type == "series" && it.status == "planned" }, planned = true)
         } else {
+            // Upcoming must contain only episodes with an air date of today or later.
+            // Parse the stored date again at display time so stale cached releases never appear.
+            val today = java.time.LocalDate.now()
             val upcoming = titles.filter { item ->
+                val info = releaseInfo[item.id]
+                val releaseDate = info?.date?.let { raw ->
+                    runCatching { java.time.LocalDate.parse(raw) }.getOrNull()
+                }
                 item.type == "series" && item.status != "completed" &&
-                    releaseInfo[item.id]?.let { isUpcomingRelease(it) } == true
+                    releaseDate != null && !releaseDate.isBefore(today)
             }.sortedBy { releaseInfo[it.id]?.date.orEmpty() }
             section("UPCOMING EPISODES", upcoming, showCheck = false)
         }
