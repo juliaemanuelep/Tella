@@ -1923,6 +1923,7 @@ private fun highResolutionPosterUrl(url: String): String {
         url.contains("image.tmdb.org/t/p/w500/") -> url.replace("/t/p/w500/", "/t/p/original/")
         url.contains("image.tmdb.org/t/p/w342/") -> url.replace("/t/p/w342/", "/t/p/original/")
         url.contains("image.tmdb.org/t/p/w185/") -> url.replace("/t/p/w185/", "/t/p/original/")
+        url.contains("tvmaze.com") && url.contains("/medium_portrait/") -> url.replace("/medium_portrait/", "/original_untouched/")
         url.contains("tvmaze.com") && url.contains("/medium_") -> url.replace("/medium_", "/original_")
         else -> url
     }
