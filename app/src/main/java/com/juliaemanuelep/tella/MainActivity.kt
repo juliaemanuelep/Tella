@@ -854,7 +854,7 @@ private fun SeriesDetailScreen(
 
     Column(Modifier.fillMaxWidth().background(bg).padding(bottom = 12.dp)) {
         Box(Modifier.fillMaxWidth().height(230.dp).background(Color.DarkGray)) {
-            if (item.posterUrl.isNotBlank()) AsyncImage(model = item.posterUrl, contentDescription = "Capa de " + item.name,
+            if (item.posterUrl.isNotBlank()) AsyncImage(model = highResolutionPosterUrl(item.posterUrl), contentDescription = "Capa de " + item.name,
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0xEE000000)))))
             Text("‹", color = Color.White, fontSize = 34.sp,
@@ -1490,7 +1490,7 @@ private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, l
         Text("Detalhes", color = Txt, fontSize = 21.sp, fontWeight = FontWeight.Bold)
     }
     Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(18.dp)).background(Panel2)) {
-        if (show.posterUrl.isNotBlank()) AsyncImage(model = show.posterUrl, contentDescription = "Pôster de " + show.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (show.posterUrl.isNotBlank()) AsyncImage(model = highResolutionPosterUrl(show.posterUrl), contentDescription = "Pôster de " + show.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE090C12)))))
         Text(show.name, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.BottomStart).padding(20.dp))
     }
@@ -1917,6 +1917,17 @@ private fun TellaStatBar(label: String, value: Int, total: Int, color: Color) {
     }
 }
 
+private fun highResolutionPosterUrl(url: String): String {
+    if (url.isBlank()) return url
+    return when {
+        url.contains("image.tmdb.org/t/p/w500/") -> url.replace("/t/p/w500/", "/t/p/original/")
+        url.contains("image.tmdb.org/t/p/w342/") -> url.replace("/t/p/w342/", "/t/p/original/")
+        url.contains("image.tmdb.org/t/p/w185/") -> url.replace("/t/p/w185/", "/t/p/original/")
+        url.contains("tvmaze.com") && url.contains("/medium_") -> url.replace("/medium_", "/original_")
+        else -> url
+    }
+}
+
 @Composable
 private fun Poster(name: String, modifier: Modifier = Modifier, posterUrl: String = "", squareCorners: Boolean = false) {
     val palette = when (name.firstOrNull()?.uppercaseChar()) {
@@ -1928,7 +1939,7 @@ private fun Poster(name: String, modifier: Modifier = Modifier, posterUrl: Strin
     Box(modifier.clip(if (squareCorners) RoundedCornerShape(0.dp) else RoundedCornerShape(8.dp))
         .background(Brush.linearGradient(palette)), contentAlignment = Alignment.Center) {
         if (posterUrl.isNotBlank()) {
-            AsyncImage(model = posterUrl, contentDescription = "Pôster de $name", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            AsyncImage(model = highResolutionPosterUrl(posterUrl), contentDescription = "Pôster de $name", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             Text(name.take(16).uppercase(), color = Color(0xFFD9E8FF), fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
