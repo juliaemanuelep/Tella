@@ -1521,6 +1521,7 @@ private fun CatalogDetailScreen(show: CatalogShow, similar: List<CatalogShow>, l
 }
 @Composable
 private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, onEdit: () -> Unit, onOpen: (TellaTitle) -> Unit, onFavoriteChange: (TellaTitle, Boolean) -> Unit) {
+    val context = LocalContext.current
     val stats = calculateLibraryStats(titles)
     val totalWatchedMinutes = stats.watchedMinutes
     val watchedMonths = totalWatchedMinutes / (60 * 24 * 30)
@@ -1531,6 +1532,23 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
     val favoriteSeries = series.filter { it.favorite }
     val favoriteMovies = movies.filter { it.favorite }
     var picker by remember { mutableStateOf<String?>(null) }
+    val customLists = remember { mutableStateListOf<TellaCustomList>().apply { addAll(loadCustomLists(context)) } }
+    var editingListId by remember { mutableStateOf<Long?>(null) }
+    var listName by remember { mutableStateOf("") }
+    var selectedTitleIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
+
+    fun persistLists() { saveCustomLists(context, customLists.toList()) }
+    fun startNewList() {
+        editingListId = null
+        listName = ""
+        selectedTitleIds = emptySet()
+    }
+    fun startEditList(list: TellaCustomList) {
+        editingListId = list.id
+        listName = list.name
+        selectedTitleIds = list.titleIds.toSet()
+    }
+
     PageTitle("Perfil", "SUA CONTA")
     Column(
         Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp),
@@ -1557,10 +1575,7 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
                 .clickable { onStat("Tempo estimado") }.padding(12.dp)
         ) {
             Text("TEMPO ASSISTIDO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 listOf(
                     watchedMonths.toString().padStart(2, '0') to "Meses",
                     watchedDays.toString().padStart(2, '0') to "Dias",
@@ -1594,6 +1609,46 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
             }
         }
     }
+
+    ProfileTitleRow("Minhas listas", customLists.size)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        customLists.forEach { list ->
+            val entries = titles.filter { it.id in list.titleIds }
+            Column(Modifier.width(112.dp).clickable { startEditList(list) }) {
+                Box(Modifier.fillMaxWidth().height(158.dp).clip(RoundedCornerShape(12.dp))
+                    .background(Panel).border(1.dp, Line, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center) {
+                    if (entries.isNotEmpty()) {
+                        Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            entries.take(3).forEach { entry ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Poster(entry.name, Modifier.size(width = 34.dp, height = 45.dp), entry.posterUrl)
+                                    Text(entry.name, color = Txt, fontSize = 9.sp, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp).weight(1f))
+                                }
+                                Spacer(Modifier.height(4.dp))
+                            }
+                        }
+                    } else {
+                        Text("☷", color = Blue, fontSize = 34.sp)
+                    }
+                }
+                Text(list.name, color = Txt, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 7.dp))
+                Text("${entries.size} títulos", color = Muted, fontSize = 10.sp)
+            }
+        }
+        Column(Modifier.width(112.dp)) {
+            Box(Modifier.fillMaxWidth().height(158.dp).clip(RoundedCornerShape(12.dp))
+                .border(1.dp, Muted.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                .clickable { startNewList() }, contentAlignment = Alignment.Center) {
+                Text("+", color = Blue, fontSize = 38.sp, fontWeight = FontWeight.Light)
+            }
+            Text("Criar lista", color = Txt, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+        }
+    }
+
     ProfileTitleRow("Séries favoritas", favoriteSeries.size)
     if (favoriteSeries.isEmpty()) FavoriteAddTile { picker = "series" }
     else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1617,6 +1672,63 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
         favoriteMovies.forEach { item -> FavoritePoster(item, onOpen) { onFavoriteChange(item, false) } }
         FavoriteAddTile { picker = "movie" }
     }
+
+    if (editingListId != null || listName.isNotEmpty() || customLists.isEmpty() && false) {
+        val editing = customLists.firstOrNull { it.id == editingListId }
+        AlertDialog(
+            onDismissRequest = { editingListId = null; listName = "" },
+            containerColor = Panel,
+            title = { Text(if (editing == null) "Criar lista personalizada" else "Editar lista", color = Txt) },
+            text = {
+                Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = listName, onValueChange = { listName = it },
+                        label = { Text("Nome da lista") }, singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Txt, unfocusedTextColor = Txt,
+                            focusedBorderColor = Blue, unfocusedBorderColor = Line, focusedLabelColor = Blue,
+                            unfocusedLabelColor = Muted, cursorColor = Blue))
+                    Text("Adicionar títulos", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    if (titles.isEmpty()) Text("Adicione séries ou filmes à biblioteca primeiro.", color = Muted)
+                    titles.forEach { item ->
+                        val checked = item.id in selectedTitleIds
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            .clickable { selectedTitleIds = if (checked) selectedTitleIds - item.id else selectedTitleIds + item.id }
+                            .padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Poster(item.name, Modifier.size(width = 38.dp, height = 52.dp), item.posterUrl)
+                            Text(item.name, color = Txt, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(horizontal = 9.dp))
+                            Checkbox(checked = checked, onCheckedChange = {
+                                selectedTitleIds = if (it) selectedTitleIds + item.id else selectedTitleIds - item.id
+                            }, colors = CheckboxDefaults.colors(checkedColor = Blue))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (listName.isNotBlank()) {
+                        val updated = TellaCustomList(editingListId ?: System.currentTimeMillis(), listName.trim(), selectedTitleIds.toList())
+                        if (editing == null) customLists.add(updated)
+                        else {
+                            val index = customLists.indexOfFirst { it.id == editing.id }
+                            if (index >= 0) customLists[index] = updated
+                        }
+                        persistLists()
+                        editingListId = null
+                        listName = ""
+                    }
+                }, enabled = listName.isNotBlank()) { Text("Salvar", color = Blue) }
+            },
+            dismissButton = {
+                Row {
+                    if (editing != null) TextButton(onClick = {
+                        customLists.removeAll { it.id == editing.id }; persistLists()
+                        editingListId = null; listName = ""
+                    }) { Text("Excluir", color = Color(0xFFFF7777)) }
+                    TextButton(onClick = { editingListId = null; listName = "" }) { Text("Cancelar", color = Muted) }
+                }
+            }
+        )
+    }
     picker?.let { type ->
         val candidates = titles.filter { it.type == type && !it.favorite }
         AlertDialog(onDismissRequest = { picker = null }, containerColor = Panel,
@@ -1625,13 +1737,10 @@ private fun ProfileScreen(titles: List<TellaTitle>, onStat: (String) -> Unit, on
                 if (candidates.isEmpty()) Text("Não há outros títulos desse tipo na biblioteca.", color = Muted)
                 else Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                     candidates.forEach { item ->
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                .clickable { onFavoriteChange(item, true); picker = null }
-                                .padding(vertical = 8.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            .clickable { onFavoriteChange(item, true); picker = null }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Poster(item.name, Modifier.width(54.dp).height(78.dp), item.posterUrl)
                             Text(item.name, color = Txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
