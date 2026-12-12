@@ -836,17 +836,32 @@ private fun SeriesDetailScreen(
     var selectedSeason by remember(item.id) { mutableIntStateOf(item.season.coerceAtLeast(1)) }
     var detailTab by remember(item.id) { mutableStateOf("episodes") }
 
-    LaunchedEffect(item.catalogId, item.catalogSource) {
-        if (item.catalogId > 0 && item.catalogSource == "tvmaze") {
-            loading = true
-            try {
-                episodes = withContext(Dispatchers.IO) { getTvMazeEpisodes(item.catalogId) }
-                if (episodes.isNotEmpty() && episodes.none { it.season == selectedSeason }) {
-                    selectedSeason = episodes.firstOrNull { it.season >= item.season }?.season ?: episodes.last().season
+    LaunchedEffect(item.id, item.catalogId, item.catalogSource, item.name, item.year) {
+        loading = true
+        loadError = ""
+        try {
+            episodes = withContext(Dispatchers.IO) {
+                val tvMazeId = if (item.catalogSource == "tvmaze" && item.catalogId > 0) {
+                    item.catalogId
+                } else {
+                    // Catálogos como Trakt e AniList nem sempre fornecem episódios.
+                    // Procura a mesma série no TVmaze para carregar temporadas e episódios.
+                    val matches = searchTvMaze(item.name)
+                    val exactName = matches.filter { it.name.trim().equals(item.name.trim(), ignoreCase = true) }
+                    (exactName.firstOrNull { item.year <= 0 || it.year == item.year }
+                        ?: exactName.firstOrNull())?.id
                 }
-            } catch (_: Exception) {
-                loadError = "Não foi possível carregar os episódios. Verifique sua conexão."
+                if (tvMazeId != null && tvMazeId > 0) getTvMazeEpisodes(tvMazeId) else emptyList()
             }
+            if (episodes.isNotEmpty() && episodes.none { it.season == selectedSeason }) {
+                selectedSeason = episodes.firstOrNull { it.season >= item.season }?.season ?: episodes.last().season
+            }
+            if (episodes.isEmpty()) {
+                loadError = "Não encontramos episódios deste título no catálogo. Tente novamente mais tarde."
+            }
+        } catch (_: Exception) {
+            loadError = "Não foi possível carregar os episódios. Verifique sua conexão."
+        } finally {
             loading = false
         }
     }
